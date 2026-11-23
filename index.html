@@ -1043,6 +1043,18 @@ function normalizeEqRow(row){
 }
 function normalizeEqRows(rows){ rows.forEach(r => normalizeEqRow(r)); }
 
+/* ══ LIMPIEZA — solo filas reales de pacientes de la hoja "Pacientes" ══
+   Descarta la fila de instrucciones ("→ Completar: N°…") y filas sin N° numérico
+   o sin nombre (basura de carga), para que los conteos sean fieles a la planilla. */
+function cleanEqRows(rows){
+  return (rows||[]).filter(r => {
+    const n = (r['N°']||'').trim();
+    const nombre = (r['NOMBRE COMPLETO']||'').trim();
+    return /^\d+$/.test(n) && nombre.length > 0;
+  });
+}
+function estadoDe(r){ return (r.ESTADO||'').trim().toUpperCase(); }
+
 /* ══ FIN CALCULADO ══ */
 function computeFin(row){
   if(row.FIN && row.FIN.trim()) return null; // ya tiene FIN
@@ -1181,26 +1193,33 @@ function renderPrograma(allEq){
   const month = getMonthRange();
 
   function statsFor(rows, rawRows){
-    const activos = rawRows.filter(r=>(r.ESTADO||'').toUpperCase()==='ACTIVO');
-    const pausa = rawRows.filter(r=>(r.ESTADO||'').toUpperCase().includes('PAUSA'));
+    const activos = rawRows.filter(r=>estadoDe(r)==='ACTIVO');
+    const pausa = rawRows.filter(r=>estadoDe(r).includes('PAUSA'));
+    const finalizados = rawRows.filter(r=>estadoDe(r).includes('FINALIZ'));
+    const sinEstado = rawRows.filter(r=>!estadoDe(r));
     const total = rawRows.length;
     const cierresSemana = rawRows.filter(r=>inRange(r.FIN, week));
     const cierresMes = rawRows.filter(r=>inRange(r.FIN, month));
-    return {total, activos:activos.length, pausa:pausa.length, cierresSemana:cierresSemana.length, cierresMes:cierresMes.length};
+    return {total, activos:activos.length, pausa:pausa.length, finalizados:finalizados.length, sinEstado,
+            cierresSemana:cierresSemana.length, cierresMes:cierresMes.length};
   }
 
   function metricsHTML(s, label){
+    const aviso = s.sinEstado.length
+      ? `<div class="disp-alert-banner" style="margin-bottom:1.25rem"><i class="ti ti-alert-triangle"></i>${s.sinEstado.length} paciente${s.sinEstado.length>1?'s':''} sin ESTADO en la planilla: ${s.sinEstado.map(r=>r['NOMBRE COMPLETO']).join(', ')}</div>`
+      : '';
     return `<div class="metrics">
       <div class="mc blue"><div class="mc-label">Total pacientes</div><div class="mc-val b">${s.total}</div><div class="mc-sub">${label}</div></div>
       <div class="mc green"><div class="mc-label">Activos</div><div class="mc-val g">${s.activos}</div><div class="mc-sub">En programa</div></div>
       <div class="mc amber"><div class="mc-label">En pausa</div><div class="mc-val a">${s.pausa}</div><div class="mc-sub">Pausados</div></div>
+      <div class="mc"><div class="mc-label">Finalizados</div><div class="mc-val m">${s.finalizados}</div><div class="mc-sub">Completaron</div></div>
       <div class="mc orange"><div class="mc-label">Cierres semana</div><div class="mc-val o">${s.cierresSemana}</div><div class="mc-sub">Semana actual</div></div>
       <div class="mc purple"><div class="mc-label">Cierres mes</div><div class="mc-val p">${s.cierresMes}</div><div class="mc-sub">Mes actual</div></div>
-    </div>`;
+    </div>${aviso}`;
   }
 
   function pausaListHTML(rows){
-    const pausa = rows.filter(r=>(r.ESTADO||'').toUpperCase().includes('PAUSA'));
+    const pausa = rows.filter(r=>estadoDe(r).includes('PAUSA'));
     if(!pausa.length) return '';
     return `<div class="section"><div class="sec-hdr"><i class="ti ti-player-pause" style="color:var(--amber)"></i><span class="sec-title">Pacientes en pausa</span><span class="sec-badge sb-a">${pausa.length}</span></div>
       <div class="ct-table">${pausa.map(r=>{
@@ -1222,7 +1241,7 @@ function renderPrograma(allEq){
   allEq.forEach((eq, i) => {
     const rawRowsProg = [RAW.eq1, RAW.eq2, RAW.eq3][i];
     const s = statsFor(eq.rows, rawRowsProg);
-    allHTML += `<div class="eq-sep eq${i+1}"><i class="ti ti-users" style="font-size:14px"></i>${eq.label} — ${s.activos} activos · ${s.pausa} pausa · ${s.cierresSemana} cierres semana</div>`;
+    allHTML += `<div class="eq-sep eq${i+1}"><i class="ti ti-users" style="font-size:14px"></i>${eq.label} — ${s.total} pacientes · ${s.activos} activos · ${s.pausa} pausa${s.finalizados?` · ${s.finalizados} finalizados`:''} · ${s.cierresSemana} cierres semana</div>`;
   });
   allHTML += pausaListHTML(allRawProg);
   g('programa-all').innerHTML = allHTML;
@@ -2077,7 +2096,7 @@ function renderHistorico(){
   // === CHART 6: Estado del programa ===
   const activos=allRaw.filter(r=>(r.ESTADO||'').toUpperCase()==='ACTIVO').length;
   const pausa=allRaw.filter(r=>(r.ESTADO||'').toUpperCase().includes('PAUSA')).length;
-  const otros=allRaw.length-activos-pausa;
+  const otros=allRaw.filter(r=>estadoDe(r).includes('FINALIZ')).length;
   destroyChart('estados');
   const ctx6=g('chartEstados');
   if(ctx6) CHARTS.estados=new Chart(ctx6,{
@@ -3067,7 +3086,7 @@ async function loadAll(){
   setStatus('idle','Cargando...');
   let errores = 0;
 
-  const [dEq1, dEq2, dEq3, dDisp, dAdh, dCalendly, dPausas, dAgendas] = await Promise.all([
+  let [dEq1, dEq2, dEq3, dDisp, dAdh, dCalendly, dPausas, dAgendas] = await Promise.all([
     fetchSheet(URLS.eq1, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO'),
     fetchSheet(URLS.eq2, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO'),
     fetchSheet(URLS.eq3, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO'),
@@ -3077,6 +3096,9 @@ async function loadAll(){
     fetchPausas(),
     fetchAgendas(),
   ]);
+
+  // Solo pacientes reales de la hoja "Pacientes" (sin fila de instrucciones ni basura)
+  dEq1 = cleanEqRows(dEq1); dEq2 = cleanEqRows(dEq2); dEq3 = cleanEqRows(dEq3);
 
   // Almacenar datos globales
   RAW.eq1 = dEq1; RAW.eq2 = dEq2; RAW.eq3 = dEq3; RAW.adh = dAdh; RAW.pausas = dPausas;
