@@ -22,6 +22,9 @@
  *       EQUIPO         = 2   (o 3, según el proyecto)
  *  3. Implementar → Administrar implementaciones → ✏️ → Versión: "Nueva versión"
  *     → Implementar. La URL /exec no cambia.
+ *  4. Elegir instalarTrigger en el menú de funciones y ejecutarla (▶) una vez.
+ *     Desde ahí la disponibilidad se refresca sola cada REFRESCO_MIN minutos y el
+ *     dashboard la lee al instante.
  *
  * Parámetros opcionales de doGet:
  *   ?nocache=1  fuerza consultar Calendly ignorando el caché (para depurar)
@@ -29,7 +32,13 @@
  */
 
 const RANGE_DAYS = 15;          // ventana de disponibilidad a traer
-const CACHE_MIN = 10;           // minutos que se sirve la respuesta cacheada
+// VELOCIDAD: consultar Calendly tarda 15–30 s (varias llamadas por profesional). Antes eso
+// pasaba DENTRO de la carga del dashboard cada vez que vencía el caché (10 min). Ahora lo
+// hace refrescar() con un disparador cada REFRESCO_MIN minutos, y doGet solo sirve lo
+// guardado (~1 s). Ejecutar instalarTrigger() una vez en cada proyecto.
+const REFRESCO_MIN = 30;        // cada cuánto el disparador vuelve a consultar Calendly
+const CACHE_HORAS = 6;          // cuánto vive en caché la última respuesta buena (máximo de Apps Script)
+const STALE_MIN = 75;           // pasado esto sin refrescar, el dashboard muestra el aviso de datos viejos
 const CACHE_ET_HORAS = 6;       // horas que se recuerda el event_type de cada profesional
 const MAX_SNAPSHOT_CHARS = 8000; // límite prudente para Propiedades del script (~9KB)
 
@@ -82,34 +91,32 @@ function doGet(e) {
 
   const cache = CacheService.getScriptCache();
   const claveCache = 'disp_eq' + cfg.equipo;
+  const edadMin = function (iso) { return Math.round((Date.now() - new Date(iso).getTime()) / 60000); };
 
-  // 1) Respuesta fresca en caché → 0 llamadas a Calendly
   if (params.nocache !== '1') {
+    // 1) Lo que dejó el disparador en caché → 0 llamadas a Calendly
     const enCache = cache.get(claveCache);
     if (enCache) {
       const payload = JSON.parse(enCache);
       payload.cached = true;
+      payload.edad_minutos = edadMin(payload.generado);
+      payload.stale = payload.edad_minutos > STALE_MIN;
+      if (payload.stale) payload.aviso = 'El refresco automático no corre hace ' + payload.edad_minutos + ' min (revisar el disparador de refrescar).';
       return salida(payload);
+    }
+    // 2) Sin caché pero con copia reciente en Propiedades → servirla igual de rápido
+    const reciente = leerSnapshot_(cfg.equipo);
+    if (reciente && edadMin(reciente.generado) <= STALE_MIN) {
+      return salida({ ok: true, rows: reciente.rows, equipo: cfg.etiqueta, generado: reciente.generado,
+        stale: false, cached: true, edad_minutos: edadMin(reciente.generado) });
     }
   }
 
-  // 2) Consultar Calendly
+  // 3) Nada reciente (disparador sin instalar o ?nocache=1) → consultar Calendly ahora (lento)
   try {
-    const resultado = traerDisponibilidad_(cfg);
-    if (!resultado.rows.length) throw new Error('Calendly no devolvió disponibilidad para ningún profesional');
-
-    const payload = {
-      ok: true,
-      rows: resultado.rows,
-      equipo: cfg.etiqueta,
-      generado: new Date().toISOString(),
-      stale: false,
-      cached: false,
-    };
-    if (params.debug === '1') payload.debug = resultado.debug;
-
-    cache.put(claveCache, JSON.stringify(payload), CACHE_MIN * 60);
-    guardarSnapshot_(cfg.equipo, resultado.rows);
+    const payload = consultarYGuardar_(cfg);
+    if (params.debug === '1') payload.debug = payload._debug;
+    delete payload._debug;
     return salida(payload);
 
   } catch (err) {
@@ -130,17 +137,74 @@ function doGet(e) {
   }
 }
 
+// Consulta Calendly y deja la respuesta en caché + copia en Propiedades.
+function consultarYGuardar_(cfg) {
+  const resultado = traerDisponibilidad_(cfg);
+  if (!resultado.rows.length) throw new Error('Calendly no devolvió disponibilidad para ningún profesional');
+  const payload = {
+    ok: true,
+    rows: resultado.rows,
+    equipo: cfg.etiqueta,
+    generado: new Date().toISOString(),
+    stale: false,
+    cached: false,
+  };
+  CacheService.getScriptCache().put('disp_eq' + cfg.equipo, JSON.stringify(payload), CACHE_HORAS * 3600);
+  guardarSnapshot_(cfg.equipo, resultado.rows);
+  payload._debug = resultado.debug;
+  return payload;
+}
+
+/* ══════════════ Refresco automático (disparador) ══════════════ */
+
+// La corre el disparador cada REFRESCO_MIN minutos. Si Calendly falla, no toca lo
+// guardado: el dashboard sigue viendo la última respuesta buena.
+function refrescar() {
+  const cfg = leerConfig_();
+  try {
+    const p = consultarYGuardar_(cfg);
+    console.log(cfg.etiqueta + ': ' + p.rows.length + ' filas actualizadas.');
+  } catch (err) {
+    console.warn(cfg.etiqueta + ': no se pudo refrescar — ' + err.message);
+  }
+}
+
+// Ejecutar UNA vez a mano (botón ▶) en cada proyecto (EQ2 y EQ3).
+function instalarTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'refrescar') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('refrescar').timeBased().everyMinutes(REFRESCO_MIN).create();
+  refrescar();
+  console.log('Disparador instalado: refrescar cada ' + REFRESCO_MIN + ' min.');
+}
+
 /* ══════════════ Configuración ══════════════ */
 
 function leerConfig_() {
   const props = PropertiesService.getScriptProperties();
   const token = props.getProperty('CALENDLY_TOKEN');
-  const org = props.getProperty('CALENDLY_ORG');
+  let org = props.getProperty('CALENDLY_ORG');
   const equipo = String(props.getProperty('EQUIPO') || '').trim();
 
   if (!token) throw new Error('Falta la propiedad de script CALENDLY_TOKEN.');
-  if (!org) throw new Error('Falta la propiedad de script CALENDLY_ORG.');
   if (!EQUIPOS[equipo]) throw new Error('La propiedad de script EQUIPO debe ser "2" o "3" (valor actual: "' + equipo + '").');
+
+  // CALENDLY_ORG es opcional: si falta, se toma de la propia cuenta del token
+  if (!org) {
+    const cache = CacheService.getScriptCache();
+    org = cache.get('org_auto');
+    if (!org) {
+      const resp = UrlFetchApp.fetch('https://api.calendly.com/users/me', {
+        headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true,
+      });
+      if (resp.getResponseCode() !== 200) {
+        throw new Error('No se pudo obtener la organización de Calendly (HTTP ' + resp.getResponseCode() + '). Revisá CALENDLY_TOKEN.');
+      }
+      org = JSON.parse(resp.getContentText()).resource.current_organization;
+      cache.put('org_auto', org, CACHE_ET_HORAS * 3600);
+    }
+  }
 
   return { token: token, org: org, equipo: equipo, etiqueta: EQUIPOS[equipo].etiqueta, pros: EQUIPOS[equipo].pros };
 }

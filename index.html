@@ -128,6 +128,24 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
 .src-banner .src-detail{color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;display:block;margin-top:3px}
 .src-banner.warn{background:var(--abg);border-color:var(--aborder)}
 .src-banner.warn i,.src-banner.warn b{color:var(--amber)}
+/* ═══ PACIENTES ONB ═══ */
+.onb-row{flex-wrap:wrap;align-items:flex-start}
+.onb-row.onb-alerta{box-shadow:inset 3px 0 0 var(--red)}
+.onb-fecha{width:76px;flex-shrink:0;font-family:'DM Mono',monospace;font-size:11px;line-height:1.5}
+.onb-fecha div:last-child{color:var(--muted)}
+.onb-ctrl{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.onb-ctrl .adh2-pill{padding:3px 10px;font-size:10px}
+.onb-est.est-si{background:var(--pbg);color:var(--purple);border-color:var(--pborder)}
+.onb-est.est-no{background:var(--rbg);color:var(--red);border-color:var(--rborder)}
+.onb-estado{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.onb-tbl-wrap{overflow-x:auto;background:var(--s1);border:1px solid var(--border);border-radius:var(--r2)}
+.onb-tbl{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:11px}
+.onb-tbl th{text-align:left;font-weight:500;color:var(--muted2);padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.onb-tbl th span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.onb-tbl td{padding:7px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.onb-tbl tr:last-child td{border-bottom:none}
+.onb-tbl tr.finde td{opacity:.4}
+.onb-tbl tr.hoy td:first-child{color:var(--blue);font-weight:600}
 .prof-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:13px 15px;transition:border-color .2s,box-shadow .2s}
 .prof-card:hover{border-color:var(--gborder);box-shadow:var(--glow-sm)}
 .prof-top{display:flex;align-items:center;gap:9px;margin-bottom:10px}
@@ -375,6 +393,7 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
       <button class="main-tab" onclick="showMain('adherencia',this)">Adherencia</button>
       <button class="main-tab" onclick="showMain('pausas',this)">Pausas</button>
       <button class="main-tab" onclick="showMain('agendas',this)">Agendas</button>
+      <button class="main-tab" onclick="showMain('onb',this)">Pacientes ONB</button>
       <button class="main-tab" onclick="showMain('historico',this)">Histórico</button>
       <button class="main-tab" onclick="showMain('docs',this)">Docs</button>
     </div>
@@ -513,6 +532,11 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
   </div>
   <div id="agendas-profs"></div>
   <div id="agendas-detalle"></div>
+</div>
+
+<!-- ══ PACIENTES ONB ══ -->
+<div id="page-onb" class="page">
+  <div id="onb-contenido"></div>
 </div>
 
 <!-- ══ ASISTENTE IA ══ -->
@@ -2220,11 +2244,21 @@ function statsAuditoria(rows){
 async function fetchAgendas(){
   if(!CALENDLY_AGENDAS_URL) return null; // aún no configurado
   try{
-    const r = await fetch(CALENDLY_AGENDAS_URL+'?cachebust='+Date.now());
+    // v=2: formato compacto y cacheado del lado del proxy. Si el proxy todavía es
+    // la versión anterior, ignora el parámetro y responde {rows} como siempre.
+    const r = await fetch(CALENDLY_AGENDAS_URL+'?v=2&cachebust='+Date.now());
     if(!r.ok) throw new Error('HTTP '+r.status);
     const data = await r.json();
     if(!data.ok) throw new Error(data.error||'Proxy error');
+    if(data.agendas){
+      const {cols, data:filas, updated} = data.agendas;
+      data.rows = filas.map(v=>{ const o = {}; cols.forEach((c,i)=>{ o[c] = v[i]; }); return o; });
+      data.updated = updated;
+    }
     AGENDAS_META.updated = data.updated||'';
+    ONB_PROXY_OK = Array.isArray(data.onb);
+    ONB_MARCAS = {};
+    (data.onb||[]).forEach(m=>{ if(m.INVITEE_URI) ONB_MARCAS[m.INVITEE_URI] = m; });
     return data.rows||[];
   }catch(e){ console.warn('Agendas Calendly error:', e.message); return []; }
 }
@@ -2659,6 +2693,249 @@ async function guardarMarcaAgenda(uri, campo, nuevo, btn){
 }
 
 /* ═══════════════════════════════════════
+   PACIENTES ONB — ingresos agendados vs. agenda médica
+   ONB = sesión de 60 min de Luciana Labarthe (sus "Agenda de Control" no cuentan).
+   Los ONB salen del registro del proxy de Agendas (la cuenta Calendly del Equipo 2
+   ya incluye a Luciana). Equipo y estudios se cargan a mano y se guardan en la hoja
+   "PACIENTES ONB" de la planilla de agendas (doPost tipo 'onb').
+   ═══════════════════════════════════════ */
+const ONB_CFG = {
+  profesional: 'Luciana Labarthe',
+  dias: 10,            // ventana de ingresos a mirar, desde hoy
+  habilesMedico: 2,    // la 1ª sesión médica debería caer en los 2 días hábiles siguientes (≈48 h sin fines de semana)
+  medicos: { 'Equipo 2': 'Doc Alí', 'Equipo 3': 'Dra. Liliana Bargi' }, // respaldo si la disponibilidad no trae el rol
+};
+let ONB_MARCAS = {};       // INVITEE_URI → {EQUIPO, ESTUDIOS}
+let ONB_PROXY_OK = false;  // false = el proxy todavía no tiene la versión con la hoja PACIENTES ONB
+
+function escH(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isoAFecha(iso){ const [y,m,d] = String(iso).split('-').map(Number); return new Date(y, m-1, d); }
+function sumarDiasIso(iso, n){ const d = isoAFecha(iso); d.setDate(d.getDate()+n); return isoDia(d); }
+function esFinde(iso){ const w = isoAFecha(iso).getDay(); return w===0 || w===6; }
+function habilesDespues(iso, n){
+  const out = []; let cur = iso;
+  while(out.length < n){ cur = sumarDiasIso(cur, 1); if(!esFinde(cur)) out.push(cur); }
+  return out;
+}
+function lblDia(iso, conDiaSemana=true){
+  const d = isoAFecha(iso);
+  const dd = String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+  return conDiaSemana ? ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'][d.getDay()]+' '+dd : dd;
+}
+const esOnbRow = r => (r.PROFESIONAL||'').trim()===ONB_CFG.profesional && r.TIPO!=='Control' && !/control/i.test(r.EVENTO||'');
+
+// Calcula el tablero: pacientes con su estado y la capacidad de cada médico.
+function calcularOnb(){
+  const hoy = isoDia(new Date());
+  const hasta = sumarDiasIso(hoy, ONB_CFG.dias-1);
+  const emailDe = r => String(r.EMAIL||'').trim().toLowerCase();
+
+  // 1) Médicos y sus turnos libres de SESIÓN por día (disponibilidad en vivo)
+  const medicoDeEquipo = {...ONB_CFG.medicos};
+  const libres = {}; // médico → {fecha: libres}
+  RAW.disp.filter(r=>r._calendly && /m[eé]dic/i.test(r.ROL||'')).forEach(r=>{
+    const nom = (r.PROFESIONAL||'').trim(); if(!nom) return;
+    if(r.EQUIPO) medicoDeEquipo[r.EQUIPO] = nom;
+    if(!libres[nom]) libres[nom] = {};
+    const v = r.LIBRES_SESION!==undefined ? r.LIBRES_SESION : r.LIBRES;
+    libres[nom][r.FECHA] = parseInt(v)||0;
+  });
+  const libresOrig = JSON.parse(JSON.stringify(libres));
+  const ultimaFechaDe = nom => Object.keys(libres[nom]||{}).sort().pop()||'';
+
+  // 2) Pacientes ONB de la ventana (agendas activas de Luciana)
+  const pacientes = RAW.agendas
+    .filter(r=>esOnbRow(r) && r.ESTADO==='Activa' && r.FECHA>=hoy && r.FECHA<=hasta)
+    .sort((a,b)=>(a.FECHA+' '+a.HORA).localeCompare(b.FECHA+' '+b.HORA))
+    .map(r=>{
+      const email = emailDe(r);
+      const marca = ONB_MARCAS[r.INVITEE_URI]||{};
+      // Equipo deducido: si el paciente ya agendó con otro profesional, su cuenta Calendly dice el equipo
+      const otras = email ? RAW.agendas.filter(x=>emailDe(x)===email && (x.PROFESIONAL||'').trim()!==ONB_CFG.profesional && x.CUENTA) : [];
+      const eqAuto = otras.length ? otras.sort((a,b)=>(b.FECHA||'').localeCompare(a.FECHA||''))[0].CUENTA : '';
+      const equipo = marca.EQUIPO || eqAuto || '';
+      // 1ª sesión médica ya agendada (desde el día del ONB)
+      const sesMed = email ? RAW.agendas
+        .filter(x=>emailDe(x)===email && /m[eé]dic/i.test(x.ROL||'') && x.ESTADO==='Activa' && x.FECHA>=r.FECHA)
+        .sort((a,b)=>(a.FECHA+a.HORA).localeCompare(b.FECHA+b.HORA))[0] : null;
+      return { r, uri:r.INVITEE_URI, nombre:r.PACIENTE||[r.NOMBRE,r.APELLIDO].filter(Boolean).join(' ')||'—',
+        email:r.EMAIL||'', fecha:r.FECHA, hora:r.HORA, equipo, equipoAuto: !marca.EQUIPO && !!eqAuto,
+        estudios: marca.ESTUDIOS||'', medico: equipo ? (medicoDeEquipo[equipo]||'') : '',
+        ventana: habilesDespues(r.FECHA, ONB_CFG.habilesMedico), sesMed, estado:'', detalle:'' };
+    });
+
+  // 3) Estado de cada paciente. Los pendientes "reservan" un turno libre de su médico
+  //    en orden de fecha de ONB, así dos pacientes no cuentan el mismo hueco.
+  pacientes.forEach(p=>{
+    if(p.sesMed){
+      const enPlazo = p.sesMed.FECHA <= p.ventana[p.ventana.length-1];
+      p.estado = enPlazo ? 'agendada' : 'agendada_tarde';
+      p.detalle = `Sesión médica ${lblDia(p.sesMed.FECHA)} ${p.sesMed.HORA||''} · ${p.sesMed.PROFESIONAL||''}` + (enPlazo ? '' : ' · fuera de las 48 h hábiles');
+      return;
+    }
+    if(!p.equipo){ p.estado = 'sin_equipo'; p.detalle = 'Asignar equipo para saber qué médico lo recibe'; return; }
+    if(!p.medico){ p.estado = 'sin_medico'; p.detalle = `${p.equipo} no tiene médico cargado en el dashboard`; return; }
+    if(!libres[p.medico]){ p.estado = 'sin_medico'; p.detalle = `Sin datos de disponibilidad de ${p.medico} (la fuente no respondió)`; return; }
+    const agenda = libres[p.medico];
+    const dia = p.ventana.find(d=>(agenda[d]||0) > 0);
+    if(dia){
+      agenda[dia]--;
+      p.estado = 'ok';
+      p.detalle = `Hay lugar con ${p.medico}: ${lblDia(dia)} (${libresOrig[p.medico][dia]} libres ese día)`;
+      return;
+    }
+    const sinDatos = ultimaFechaDe(p.medico) < p.ventana[p.ventana.length-1];
+    const luego = Object.keys(agenda).sort().find(d=>d>p.fecha && (agenda[d]||0) > 0);
+    if(luego) agenda[luego]--;
+    p.estado = 'sin_lugar';
+    p.detalle = sinDatos && !luego
+      ? `Sin datos de agenda de ${p.medico} para ${p.ventana.map(d=>lblDia(d,false)).join(' y ')}`
+      : `${p.medico} sin lugar en 48 h hábiles · ` + (luego ? `primer lugar ${lblDia(luego)} (${Math.round((isoAFecha(luego)-isoAFecha(p.fecha))/86400000)} días después del ONB)` : `tampoco hay lugar hasta ${lblDia(ultimaFechaDe(p.medico))} (último día con datos)`);
+  });
+
+  // 4) Resumen por médico
+  const medicos = Object.entries(medicoDeEquipo).map(([equipo, nombre])=>{
+    const ps = pacientes.filter(p=>p.medico===nombre);
+    const dias = Object.keys(libresOrig[nombre]||{}).filter(d=>d>=hoy && d<=sumarDiasIso(hasta, 4));
+    return { nombre, equipo, tieneDatos: !!libresOrig[nombre],
+      libres: dias.reduce((s,d)=>s+(libresOrig[nombre][d]||0),0),
+      asignados: ps.length,
+      agendados: ps.filter(p=>p.estado.startsWith('agendada')).length,
+      sinLugar: ps.filter(p=>p.estado==='sin_lugar').length };
+  });
+
+  return { hoy, hasta, pacientes, medicos, libresOrig };
+}
+
+function renderOnb(){
+  const cont = g('onb-contenido'); if(!cont) return;
+  if(!RAW.agendas.length){
+    cont.innerHTML = emptyState('No se pudo cargar el registro de agendas de Calendly, que es la fuente de los ONB.');
+    return;
+  }
+  const { hoy, hasta, pacientes, medicos, libresOrig } = calcularOnb();
+  const n = pacientes.length;
+  const cnt = k => pacientes.filter(p=>p.estado===k).length;
+  const porEq = eq => pacientes.filter(p=>p.equipo===eq).length;
+  const conEquipo = pacientes.filter(p=>p.equipo).length;
+  const conEstudios = pacientes.filter(p=>p.estudios==='SI').length;
+  const sinEstudios = pacientes.filter(p=>p.estudios==='NO').length;
+  const alertas = cnt('sin_lugar') + cnt('sin_medico') + cnt('agendada_tarde');
+  const agendadas = cnt('agendada') + cnt('agendada_tarde');
+
+  // ── Avisos de frescura de las fuentes ──
+  let avisos = '';
+  const up = AGENDAS_META.updated ? new Date(AGENDAS_META.updated.replace(' ','T')) : null;
+  const horas = up && !isNaN(up) ? (Date.now()-up.getTime())/3600000 : null;
+  if(horas!==null && horas > 2){
+    avisos += `<div class="src-banner warn"><i class="ti ti-clock-exclamation"></i><div><b>Registro de agendas desactualizado.</b> La última sincronización con Calendly fue hace ${Math.round(horas)} h (${escH(AGENDAS_META.updated)}): los ONB agendados después todavía no aparecen.<span class="src-detail">El sync debería correr cada hora — revisar el disparador de syncAgendas en Apps Script.</span></div></div>`;
+  }
+  ['Equipo 2','Equipo 3'].forEach(eq=>{
+    const st = CALENDLY_STATUS[eq]||{};
+    if(!st.ok) avisos += `<div class="src-banner"><i class="ti ti-plug-x"></i><div><b>Sin disponibilidad médica de ${eq}.</b> No se puede calcular si hay lugar para sus pacientes.<span class="src-detail">${escH(st.error||'')}</span></div></div>`;
+    else if(st.stale) avisos += `<div class="src-banner warn"><i class="ti ti-history"></i><div><b>Disponibilidad de ${eq} de hace ${st.edadMin} min.</b> Calendly no respondió; se usa la última copia buena.</div></div>`;
+  });
+  if(!ONB_PROXY_OK){
+    avisos += `<div class="src-banner warn"><i class="ti ti-device-floppy"></i><div><b>Equipo y estudios todavía no se pueden guardar.</b> Falta pegar la versión nueva de <code>proxy-calendly-agendas.gs</code> en Apps Script y crear una NUEVA VERSIÓN de la implementación.</div></div>`;
+  }
+
+  // ── KPIs ──
+  const kpis = `<div class="metrics">
+    <div class="mc green"><div class="mc-label">ONB agendados</div><div class="mc-val g">${n}</div><div class="mc-sub">${lblDia(hoy,false)} → ${lblDia(hasta,false)} · ${ONB_CFG.profesional}</div></div>
+    <div class="mc blue"><div class="mc-label">Con equipo</div><div class="mc-val b">${conEquipo}<span style="font-size:15px;color:var(--muted)">/${n}</span></div><div class="mc-sub">EQ1 ${porEq('Equipo 1')} · EQ2 ${porEq('Equipo 2')} · EQ3 ${porEq('Equipo 3')}</div></div>
+    <div class="mc purple"><div class="mc-label">Estudios recibidos</div><div class="mc-val p">${conEstudios}<span style="font-size:15px;color:var(--muted)">/${n}</span></div><div class="mc-sub">${sinEstudios} sin estudios · ${n-conEstudios-sinEstudios} sin dato</div></div>
+    <div class="mc ${agendadas?'green':'amber'}"><div class="mc-label">Sesión médica agendada</div><div class="mc-val ${agendadas?'g':'a'}">${agendadas}</div><div class="mc-sub">${cnt('ok')} más con lugar en 48 h hábiles</div></div>
+    <div class="mc ${alertas?'red':'green'}"><div class="mc-label">Alertas 48 h</div><div class="mc-val ${alertas?'r':'g'}">${alertas}</div><div class="mc-sub">${cnt('sin_lugar')} sin lugar · ${cnt('sin_equipo')} sin equipo</div></div>
+  </div>`;
+
+  // ── Capacidad por médico ──
+  const medHtml = `<div class="section">
+    <div class="sec-hdr"><i class="ti ti-stethoscope" style="color:var(--blue)"></i><span class="sec-title">¿Alcanza la agenda médica?</span><span class="sec-badge sb-gr">1ª sesión dentro de ${ONB_CFG.habilesMedico} días hábiles del ONB</span></div>
+    <div class="prof-grid">${medicos.map(m=>{
+      const est = !m.tieneDatos ? ['bx-r','Sin datos'] : m.sinLugar ? ['bx-r',`Faltan ${m.sinLugar} ${m.sinLugar===1?'turno':'turnos'}`] : m.asignados ? ['bx-g','Alcanza'] : ['bx-gr','Sin pacientes asignados'];
+      return `<div class="prof-card">
+        <div class="prof-top"><div class="av ${m.sinLugar||!m.tieneDatos?'av-r':'av-g'}">${initials(m.nombre)}</div>
+          <div style="flex:1;min-width:0"><div class="prof-name">${escH(m.nombre)}</div><div class="prof-role">Médico · ${m.equipo}</div></div>
+          <span class="badge ${est[0]}">${est[1]}</span></div>
+        <div class="prof-nums">
+          <div class="pn"><div class="pn-val" style="color:var(--green)">${m.tieneDatos?m.libres:'—'}</div><div class="pn-lbl">libres ventana</div></div>
+          <div class="pn"><div class="pn-val" style="color:var(--blue)">${m.asignados}</div><div class="pn-lbl">ONB asignados</div></div>
+          <div class="pn"><div class="pn-val" style="color:var(--green)">${m.agendados}</div><div class="pn-lbl">ya agendó</div></div>
+          <div class="pn"><div class="pn-val" style="color:${m.sinLugar?'var(--red)':'var(--muted2)'}">${m.sinLugar}</div><div class="pn-lbl">sin lugar 48 h</div></div>
+        </div></div>`;
+    }).join('')}</div>
+    ${cnt('sin_equipo') ? `<div class="disp-alert-banner" style="margin-top:10px"><i class="ti ti-alert-triangle"></i>${cnt('sin_equipo')} ${cnt('sin_equipo')===1?'paciente':'pacientes'} sin equipo asignado: no entran en este cálculo hasta asignarlos.</div>` : ''}
+  </div>`;
+
+  // ── Lista de pacientes ──
+  const ESTADO = {
+    agendada:['bx-g','Sesión médica agendada'], agendada_tarde:['bx-a','Agendada fuera de plazo'],
+    ok:['bx-b','Hay lugar en 48 h'], sin_lugar:['bx-r','Sin lugar en 48 h'],
+    sin_equipo:['bx-gr','Sin equipo'], sin_medico:['bx-r','Sin agenda médica'],
+  };
+  const estLbl = {'SI':'Estudios ✓','NO':'Sin estudios','':'Estudios ?'};
+  const estCls = {'SI':'est-si','NO':'est-no','':''};
+  const listaHtml = `<div class="section">
+    <div class="sec-hdr"><i class="ti ti-users" style="color:var(--green)"></i><span class="sec-title">Pacientes que ingresan</span><span class="sec-badge sb-g">${n} ONB</span></div>
+    ${n ? `<div class="ct-table">${pacientes.map(p=>{
+      const e = ESTADO[p.estado]||['bx-gr',p.estado];
+      return `<div class="ct-row onb-row${p.estado==='sin_lugar'||p.estado==='sin_medico'?' onb-alerta':''}">
+        <div class="onb-fecha"><div>${lblDia(p.fecha)}</div><div>${escH(p.hora)}</div></div>
+        <div class="ct-info" style="min-width:160px"><div class="ct-name">${escH(p.nombre)}</div><div class="ct-meta">${escH(p.email)}</div></div>
+        <div class="onb-ctrl">
+          ${['Equipo 1','Equipo 2','Equipo 3'].map(eq=>{
+            const sel = p.equipo===eq;
+            return `<button class="adh2-pill${sel?' active':''}" title="${sel&&p.equipoAuto?'Deducido de sus otras agendas en Calendly — clic para confirmarlo':''}" onclick="setOnb('${escH(p.uri)}','EQUIPO','${sel&&!p.equipoAuto?'':eq}',this)">${eq.replace('Equipo ','EQ')}${sel&&p.equipoAuto?' · auto':''}</button>`;
+          }).join('')}
+          <button class="adh2-pill onb-est ${estCls[p.estudios]}" title="Clic para cambiar" onclick="setOnb('${escH(p.uri)}','ESTUDIOS','${({'':'SI','SI':'NO','NO':''})[p.estudios]}',this)">${estLbl[p.estudios]}</button>
+        </div>
+        <div class="onb-estado"><span class="badge ${e[0]}">${e[1]}</span><div class="ct-meta">${escH(p.detalle)}</div></div>
+      </div>`;
+    }).join('')}</div>` : emptyState(`No hay ONB activos agendados entre ${lblDia(hoy,false)} y ${lblDia(hasta,false)}.`)}
+  </div>`;
+
+  // ── Día por día: ONB vs. turnos médicos libres ──
+  const dias = Array.from({length:ONB_CFG.dias}, (_,i)=>sumarDiasIso(hoy,i));
+  const medConDatos = medicos.filter(m=>m.tieneDatos);
+  const diaHtml = `<div class="section">
+    <div class="sec-hdr"><i class="ti ti-calendar-stats" style="color:var(--green)"></i><span class="sec-title">ONB por día y turnos médicos libres</span></div>
+    <div class="onb-tbl-wrap"><table class="onb-tbl">
+      <thead><tr><th>Día</th><th>ONB</th>${medConDatos.map(m=>`<th>${escH(m.nombre)}<span>libres sesión</span></th>`).join('')}</tr></thead>
+      <tbody>${dias.map(d=>{
+        const nOnb = pacientes.filter(p=>p.fecha===d).length;
+        return `<tr class="${esFinde(d)?'finde':''}${d===hoy?' hoy':''}"><td>${lblDia(d)}</td><td><b style="color:${nOnb?'var(--green)':'var(--muted)'}">${nOnb}</b></td>${medConDatos.map(m=>{
+          const v = libresOrig[m.nombre][d];
+          return `<td style="color:${v===undefined?'var(--muted)':v?'var(--text)':'var(--red)'}">${v===undefined?'—':v}</td>`;
+        }).join('')}</tr>`;
+      }).join('')}</tbody>
+    </table></div>
+  </div>`;
+
+  cont.innerHTML = avisos + kpis + medHtml + listaHtml + diaHtml;
+}
+
+// Guarda equipo o estudios de un paciente ONB: actualiza al instante y persiste en la
+// hoja PACIENTES ONB vía doPost del proxy de Agendas. Si falla, revierte.
+async function setOnb(uri, campo, valor, btn){
+  const row = RAW.agendas.find(r=>r.INVITEE_URI===uri); if(!row) return;
+  const previo = ONB_MARCAS[uri] ? {...ONB_MARCAS[uri]} : null;
+  ONB_MARCAS[uri] = {...(ONB_MARCAS[uri]||{INVITEE_URI:uri}), [campo]:valor};
+  if(btn) btn.disabled = true;
+  renderOnb();
+  try{
+    const r = await fetch(CALENDLY_AGENDAS_URL, { method:'POST', body: JSON.stringify({
+      tipo:'onb', inviteeUri:uri, campo, valor, paciente:row.PACIENTE||'', email:row.EMAIL||'', fecha:row.FECHA||'' }) });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    if(!data.ok) throw new Error(data.error||'Proxy error');
+  }catch(e){
+    if(previo) ONB_MARCAS[uri] = previo; else delete ONB_MARCAS[uri];
+    renderOnb();
+    alert('No se pudo guardar '+campo+': '+e.message+'\n\nSi es la primera vez, pegá la versión nueva de proxy-calendly-agendas.gs en Apps Script y creá una NUEVA VERSIÓN de la implementación.');
+  }
+}
+
+/* ═══════════════════════════════════════
    NAV
    ═══════════════════════════════════════ */
 function showMain(name, btn){
@@ -2667,7 +2944,7 @@ function showMain(name, btn){
   g('page-'+name).classList.add('active');
   btn.classList.add('active');
   // Hide time filter on docs page
-  g('timeFilterBar').style.display = (name==='docs') ? 'none' : 'flex';
+  g('timeFilterBar').style.display = (name==='docs'||name==='onb') ? 'none' : 'flex';
 }
 function showEq(section, eq, btn){
   document.querySelectorAll('#page-'+section+' .eq-content').forEach(c=>c.classList.remove('active'));
@@ -3085,68 +3362,82 @@ async function loadAll(){
   setLoading(true);
   setStatus('idle','Cargando...');
   let errores = 0;
+  const intentar = (nombre, fn) => { try{ fn(); }catch(e){ console.error(nombre+' error', e); errores++; } };
+  const t0 = performance.now();
+  const tiempos = {};
+  const medir = (nombre, p) => p.then(v=>{ tiempos[nombre] = Math.round(performance.now()-t0)+' ms'; return v; });
 
-  let [dEq1, dEq2, dEq3, dDisp, dAdh, dCalendly, dPausas, dAgendas] = await Promise.all([
-    fetchSheet(URLS.eq1, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO'),
-    fetchSheet(URLS.eq2, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO'),
-    fetchSheet(URLS.eq3, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO'),
-    fetchSheet(URLS.disponibilidad, 'PROFESIONAL', 'PROFESIONAL'),
-    fetchSheet(URLS.adherencia, 'SEMANA ISO', 'NOMBRE PACIENTE'),
-    loadCalendlyData(),
-    fetchPausas(),
-    fetchAgendas(),
-  ]);
+  // Carga progresiva: cada grupo de pestañas se dibuja apenas llegan SUS datos,
+  // en vez de esperar a la fuente más lenta (antes todo esperaba a los proxies de Calendly).
 
-  // Solo pacientes reales de la hoja "Pacientes" (sin fila de instrucciones ni basura)
-  dEq1 = cleanEqRows(dEq1); dEq2 = cleanEqRows(dEq2); dEq3 = cleanEqRows(dEq3);
+  // Grupo 1 — planillas de pacientes (CSV, rápidas): Programa, Cierres, Adherencia, Pausas, Histórico
+  const pPlanillas = Promise.all([
+    medir('eq1', fetchSheet(URLS.eq1, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO')),
+    medir('eq2', fetchSheet(URLS.eq2, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO')),
+    medir('eq3', fetchSheet(URLS.eq3, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO')),
+    medir('adherencia', fetchSheet(URLS.adherencia, 'SEMANA ISO', 'NOMBRE PACIENTE')),
+    medir('pausas', fetchPausas()),
+  ]).then(([dEq1, dEq2, dEq3, dAdh, dPausas])=>{
+    // Solo pacientes reales de la hoja "Pacientes" (sin fila de instrucciones ni basura)
+    RAW.eq1 = cleanEqRows(dEq1); RAW.eq2 = cleanEqRows(dEq2); RAW.eq3 = cleanEqRows(dEq3);
+    RAW.adh = dAdh; RAW.pausas = dPausas;
+    // Normalizar columnas (nuevas planillas usan INGRESO/SALIDA/DURACIÓN en lugar de INICIO/FIN/DURACION)
+    normalizeEqRows(RAW.eq1); normalizeEqRows(RAW.eq2); normalizeEqRows(RAW.eq3);
+    // Calcular FIN = INICIO + DURACION cuando falta
+    enrichRows(RAW.eq1); enrichRows(RAW.eq2); enrichRows(RAW.eq3);
 
-  // Almacenar datos globales
-  RAW.eq1 = dEq1; RAW.eq2 = dEq2; RAW.eq3 = dEq3; RAW.adh = dAdh; RAW.pausas = dPausas;
-  RAW.agendas = dAgendas || [];
+    const allEq = [
+      {label:'Equipo 1', rows:RAW.eq1},
+      {label:'Equipo 2', rows:RAW.eq2},
+      {label:'Equipo 3', rows:RAW.eq3}
+    ];
+    intentar('Programa', ()=>renderPrograma(allEq));
+    intentar('Cierres', ()=>renderCierres(allEq));
+    if(dAdh.length) intentar('Adh', ()=>renderAdh(dAdh));
+    else { ['adherencia-all','adherencia-eq1','adherencia-eq2','adherencia-eq3'].forEach(id=>{ g(id).innerHTML = emptyState('No se pudo cargar ADHERENCIA.'); }); errores++; }
+    if(dPausas.length) intentar('Pausas', ()=>renderPausas(dPausas));
+    else { g('pausas-metricas').innerHTML = emptyState('No se pudo cargar el REGISTRO DE PAUSAS.'); g('pausas-detalle').innerHTML = ''; errores++; }
+    intentar('Historico', renderHistorico);
+  });
 
-  // Disponibilidad: Calendly en vivo por equipo + planilla para el resto.
+  // Grupo 2 — disponibilidad: Calendly en vivo por equipo + planilla para el resto.
   // Solo se descartan las filas de planilla del equipo cuyo proxy respondió OK;
   // si un proxy falla, se conserva su fila de planilla (vieja, pero es lo que hay)
   // y la pestaña avisa que está en fallback.
-  const sheetsFallback = dDisp.filter(r=>{
-    const eq = r.EQUIPO||'';
-    if(eq.includes('2') && CALENDLY_STATUS['Equipo 2'].ok) return false;
-    if(eq.includes('3') && CALENDLY_STATUS['Equipo 3'].ok) return false;
-    return true;
+  const pDisp = Promise.all([
+    medir('disponibilidad planilla', fetchSheet(URLS.disponibilidad, 'PROFESIONAL', 'PROFESIONAL')),
+    medir('disponibilidad calendly', loadCalendlyData()),
+  ]).then(([dDisp, dCalendly])=>{
+    const sheetsFallback = dDisp.filter(r=>{
+      const eq = r.EQUIPO||'';
+      if(eq.includes('2') && CALENDLY_STATUS['Equipo 2'].ok) return false;
+      if(eq.includes('3') && CALENDLY_STATUS['Equipo 3'].ok) return false;
+      return true;
+    });
+    RAW.disp = [...sheetsFallback, ...(dCalendly||[])];
+    if(RAW.disp.length) intentar('Disp', ()=>renderDisp(RAW.disp));
+    else {
+      const detalle = ['Equipo 2','Equipo 3']
+        .filter(eq=>!CALENDLY_STATUS[eq].ok)
+        .map(eq=>`${eq}: ${CALENDLY_STATUS[eq].error}`).join(' · ');
+      const msg = 'No se pudo cargar DISPONIBILIDAD (ni Calendly ni la planilla).' + (detalle ? ' ' + detalle : '');
+      ['disponibilidad-all','disponibilidad-eq1','disponibilidad-eq2','disponibilidad-eq3'].forEach(id=>{ g(id).innerHTML = emptyState(msg); });
+      errores++;
+    }
   });
-  RAW.disp = [...sheetsFallback, ...(dCalendly||[])];
-  // Normalizar columnas (nuevas planillas usan INGRESO/SALIDA/DURACIÓN en lugar de INICIO/FIN/DURACION)
-  normalizeEqRows(RAW.eq1); normalizeEqRows(RAW.eq2); normalizeEqRows(RAW.eq3);
-  // Calcular FIN = INICIO + DURACION cuando falta
-  enrichRows(RAW.eq1); enrichRows(RAW.eq2); enrichRows(RAW.eq3);
 
-  const allEq = [
-    {label:'Equipo 1', rows:dEq1},
-    {label:'Equipo 2', rows:dEq2},
-    {label:'Equipo 3', rows:dEq3}
-  ];
+  // Grupo 3 — registro de agendas Calendly (el JSON más pesado)
+  const pAgendas = medir('agendas', fetchAgendas()).then(dAgendas=>{
+    RAW.agendas = dAgendas || [];
+    // Si aún no está configurado el proxy no cuenta como error
+    intentar('Agendas', ()=>{ renderAgendas(filterRows(RAW.agendas, 'FECHA')); if(CALENDLY_AGENDAS_URL && !RAW.agendas.length) errores++; });
+  });
 
-  try{ renderPrograma(allEq); }catch(e){ console.error('Programa error',e); errores++; }
-  try{ renderCierres(allEq); }catch(e){ console.error('Cierres error',e); errores++; }
-  if(RAW.disp.length){ try{ renderDisp(RAW.disp); }catch(e){ console.error('Disp error',e); errores++; } }
-  else {
-    const detalle = ['Equipo 2','Equipo 3']
-      .filter(eq=>!CALENDLY_STATUS[eq].ok)
-      .map(eq=>`${eq}: ${CALENDLY_STATUS[eq].error}`).join(' · ');
-    const msg = 'No se pudo cargar DISPONIBILIDAD (ni Calendly ni la planilla).' + (detalle ? ' ' + detalle : '');
-    ['disponibilidad-all','disponibilidad-eq1','disponibilidad-eq2','disponibilidad-eq3'].forEach(id=>{ g(id).innerHTML = emptyState(msg); });
-    errores++;
-  }
-  if(dAdh.length){ try{ renderAdh(dAdh); }catch(e){ console.error('Adh error',e); errores++; } }
-  else { ['adherencia-all','adherencia-eq1','adherencia-eq2','adherencia-eq3'].forEach(id=>{ g(id).innerHTML = emptyState('No se pudo cargar ADHERENCIA.'); }); errores++; }
-  if(dPausas.length){ try{ renderPausas(dPausas); }catch(e){ console.error('Pausas error',e); errores++; } }
-  else { g('pausas-metricas').innerHTML = emptyState('No se pudo cargar el REGISTRO DE PAUSAS.'); g('pausas-detalle').innerHTML = ''; errores++; }
-  // Agendas: si aún no está configurado el proxy no cuenta como error
-  try{ renderAgendas(filterRows(RAW.agendas, 'FECHA')); if(CALENDLY_AGENDAS_URL && !RAW.agendas.length) errores++; }
-  catch(e){ console.error('Agendas error',e); errores++; }
+  // Pacientes ONB cruza agendas + disponibilidad médica
+  const pOnb = Promise.all([pAgendas, pDisp]).then(()=>intentar('ONB', renderOnb));
 
-  // Render charts
-  try{ renderHistorico(); }catch(e){ console.error('Historico error',e); errores++; }
+  await Promise.all([pPlanillas, pDisp, pAgendas, pOnb]);
+  console.info('Tiempos de carga (desde que arranca):', tiempos, '· total', Math.round(performance.now()-t0)+' ms');
 
   const ahora = new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
   if(errores===0) setStatus('ok','Actualizado '+ahora);
