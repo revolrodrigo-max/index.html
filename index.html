@@ -388,9 +388,7 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
     </button>
     <div class="main-tabs">
       <button class="main-tab active" onclick="showMain('programa',this)">Programa</button>
-      <button class="main-tab" onclick="showMain('cierres',this)">Cierres</button>
       <button class="main-tab" onclick="showMain('disponibilidad',this)">Disponibilidad</button>
-      <button class="main-tab" onclick="showMain('adherencia',this)">Adherencia</button>
       <button class="main-tab" onclick="showMain('pausas',this)">Pausas</button>
       <button class="main-tab" onclick="showMain('agendas',this)">Agendas</button>
       <button class="main-tab" onclick="showMain('onb',this)">Pacientes ONB</button>
@@ -434,20 +432,6 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
   <div id="programa-eq3" class="eq-content"></div>
 </div>
 
-<!-- ══ CIERRES ══ -->
-<div id="page-cierres" class="page">
-  <div class="eq-tabs">
-    <button class="eq-tab all active" onclick="showEq('cierres','all',this)">Todos</button>
-    <button class="eq-tab eq1" onclick="showEq('cierres','eq1',this)">Equipo 1</button>
-    <button class="eq-tab eq2" onclick="showEq('cierres','eq2',this)">Equipo 2</button>
-    <button class="eq-tab eq3" onclick="showEq('cierres','eq3',this)">Equipo 3</button>
-  </div>
-  <div id="cierres-all" class="eq-content active"></div>
-  <div id="cierres-eq1" class="eq-content"></div>
-  <div id="cierres-eq2" class="eq-content"></div>
-  <div id="cierres-eq3" class="eq-content"></div>
-</div>
-
 <!-- ══ DISPONIBILIDAD ══ -->
 <div id="page-disponibilidad" class="page">
   <div class="eq-tabs">
@@ -460,20 +444,6 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
   <div id="disponibilidad-eq1" class="eq-content"></div>
   <div id="disponibilidad-eq2" class="eq-content"></div>
   <div id="disponibilidad-eq3" class="eq-content"></div>
-</div>
-
-<!-- ══ ADHERENCIA ══ -->
-<div id="page-adherencia" class="page">
-  <div class="eq-tabs">
-    <button class="eq-tab all active" onclick="showEq('adherencia','all',this)">Todos</button>
-    <button class="eq-tab eq1" onclick="showEq('adherencia','eq1',this)">Equipo 1</button>
-    <button class="eq-tab eq2" onclick="showEq('adherencia','eq2',this)">Equipo 2</button>
-    <button class="eq-tab eq3" onclick="showEq('adherencia','eq3',this)">Equipo 3</button>
-  </div>
-  <div id="adherencia-all" class="eq-content active"></div>
-  <div id="adherencia-eq1" class="eq-content"></div>
-  <div id="adherencia-eq2" class="eq-content"></div>
-  <div id="adherencia-eq3" class="eq-content"></div>
 </div>
 
 <!-- ══ PAUSAS ══ -->
@@ -564,19 +534,6 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
   </div>
 </div>
 
-<!-- ══ PATIENT HISTORY PANEL ══ -->
-<div class="ph-overlay" id="phOverlay" onclick="closePatientPanel()"></div>
-<div class="ph-panel" id="phPanel">
-  <div class="ph-hdr">
-    <div style="flex:1;min-width:0">
-      <div class="ph-title" id="phName">—</div>
-      <div class="ph-subtitle" id="phSubtitle"></div>
-    </div>
-    <button class="ph-close" onclick="closePatientPanel()"><i class="ti ti-x"></i></button>
-  </div>
-  <div class="ph-body" id="phBody"></div>
-</div>
-
 <!-- ══ HISTÓRICO (gráficos) ══ -->
 <div id="page-historico" class="page">
   <div class="eq-tabs">
@@ -598,10 +555,6 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
       <div class="chart-box">
         <div class="chart-box-title"><i class="ti ti-chart-line" style="color:var(--orange)"></i> Tendencia: Cierres vs Ingresos</div>
         <div class="chart-wrap"><canvas id="chartTendencia"></canvas></div>
-      </div>
-      <div class="chart-box">
-        <div class="chart-box-title"><i class="ti ti-activity" style="color:var(--red)"></i> Adherencia por nivel</div>
-        <div class="chart-wrap"><canvas id="chartRiesgo"></canvas></div>
       </div>
       <div class="chart-box">
         <div class="chart-box-title"><i class="ti ti-users" style="color:var(--purple)"></i> Pacientes por equipo</div>
@@ -648,7 +601,7 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
       <div class="doc-flow">
         <div class="doc-flow-step">
           <div class="doc-flow-num">1</div>
-          <div class="doc-flow-text"><strong>Google Sheets (Fuente)</strong> — Planilla <em>testo_boost_base_datos_v2</em> con 7 hojas: ÍNDICE, EQ1_CIERRES, EQ2_CIERRES, EQ3_CIERRES, ADHERENCIA, DISPONIBILIDAD, PROFESIONALES. Los datos se cargan manualmente por el equipo.</div>
+          <div class="doc-flow-text"><strong>Google Sheets (Fuente)</strong> — Planilla <em>testo_boost_base_datos_v2</em> con 7 hojas: ÍNDICE, EQ1_CIERRES, EQ2_CIERRES, EQ3_CIERRES, DISPONIBILIDAD, PROFESIONALES. Los datos se cargan manualmente por el equipo.</div>
         </div>
         <div class="doc-flow-step">
           <div class="doc-flow-num">2</div>
@@ -674,7 +627,6 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
         <tr><td class="doc-col">EQ1_CIERRES</td><td class="doc-desc">Pacientes Equipo 1 — estado, fechas, renovación</td><td><span class="doc-tag bx-g">Diaria</span></td></tr>
         <tr><td class="doc-col">EQ2_CIERRES</td><td class="doc-desc">Pacientes Equipo 2 — estado, fechas, renovación</td><td><span class="doc-tag bx-g">Diaria</span></td></tr>
         <tr><td class="doc-col">EQ3_CIERRES</td><td class="doc-desc">Pacientes Equipo 3 — estado, fechas, renovación</td><td><span class="doc-tag bx-g">Diaria</span></td></tr>
-        <tr><td class="doc-col">ADHERENCIA</td><td class="doc-desc">Seguimiento de riesgo, accionables y reuniones</td><td><span class="doc-tag bx-a">Semanal</span></td></tr>
         <tr><td class="doc-col">DISPONIBILIDAD</td><td class="doc-desc">Agenda profesionales — slots, ocupación</td><td><span class="doc-tag bx-b">Periódica</span></td></tr>
         <tr><td class="doc-col">PROFESIONALES</td><td class="doc-desc">Master de profesionales — rol, equipo, contacto</td><td><span class="doc-tag bx-gr">Referencia</span></td></tr>
         <tr><td class="doc-col">REGISTRO DE PAUSAS</td><td class="doc-desc">Planilla "Registro de pausa alumnos" (documento aparte) — alumno, fecha de inicio, motivo, retorno estimado/real, equipo. Alimenta la pestaña Pausas</td><td><span class="doc-tag bx-a">Al ocurrir</span></td></tr>
@@ -778,23 +730,6 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
       </table>
     </div>
 
-    <!-- Diccionario ADHERENCIA -->
-    <div class="doc-card">
-      <div class="doc-card-title"><i class="ti ti-vocabulary" style="color:var(--red)"></i> Diccionario: ADHERENCIA</div>
-      <table class="doc-table">
-        <tr><th>Columna</th><th>Tipo</th><th>Descripción</th></tr>
-        <tr><td class="doc-col">SEMANA ISO</td><td class="doc-desc">Num</td><td class="doc-desc">Número de semana ISO del año</td></tr>
-        <tr><td class="doc-col">FECHA REUNIÓN</td><td class="doc-desc">Fecha</td><td class="doc-desc">Fecha de la reunión semanal</td></tr>
-        <tr><td class="doc-col">NOMBRE PACIENTE</td><td class="doc-desc">Texto</td><td class="doc-desc">Paciente en seguimiento</td></tr>
-        <tr><td class="doc-col">EQUIPO</td><td class="doc-desc">Enum</td><td class="doc-desc">Equipo 1 | 2 | 3</td></tr>
-        <tr><td class="doc-col">NIVEL RIESGO</td><td class="doc-desc">Enum</td><td class="doc-desc">CRÍTICO | MODERADO | MONITOREO</td></tr>
-        <tr><td class="doc-col">TIPO PROBLEMA</td><td class="doc-desc">Texto</td><td class="doc-desc">Categoría del problema identificado</td></tr>
-        <tr><td class="doc-col">ACCIONABLE PRINCIPAL</td><td class="doc-desc">Texto</td><td class="doc-desc">Acción a tomar</td></tr>
-        <tr><td class="doc-col">ESTADO ACCIONABLE</td><td class="doc-desc">Enum</td><td class="doc-desc">PENDIENTE | EN PROCESO | RESUELTO</td></tr>
-        <tr><td class="doc-col">FECHA LÍMITE</td><td class="doc-desc">Fecha</td><td class="doc-desc">Deadline del accionable</td></tr>
-      </table>
-    </div>
-
     <!-- Diccionario DISPONIBILIDAD -->
     <div class="doc-card">
       <div class="doc-card-title"><i class="ti ti-vocabulary" style="color:var(--green)"></i> Diccionario: DISPONIBILIDAD</div>
@@ -816,13 +751,13 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
     <div class="doc-card">
       <div class="doc-card-title"><i class="ti ti-target" style="color:var(--purple)"></i> Métricas & KPIs</div>
       <div class="doc-kpi">
-        <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--blue)">Total pacientes</span><span class="doc-kpi-formula">COUNT(todas las filas EQ1+EQ2+EQ3)</span></div>
+        <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--blue)">Total pacientes</span><span class="doc-kpi-formula">COUNT(filas de la hoja Pacientes EQ1+EQ2+EQ3) — se muestra como "de N pacientes" en Activos</span></div>
         <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--green)">Activos</span><span class="doc-kpi-formula">ESTADO = "ACTIVO"</span></div>
-        <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--amber)">En pausa</span><span class="doc-kpi-formula">ESTADO contiene "PAUSA"</span></div>
+        <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--amber)">En pausa</span><span class="doc-kpi-formula">ESTADO contiene "PAUSA" (y % sobre el total)</span></div>
+        <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--muted2)">Finalizados</span><span class="doc-kpi-formula">ESTADO contiene "FINALIZ" (y % sobre el total)</span></div>
         <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--orange)">Cierres semana</span><span class="doc-kpi-formula">FIN entre lunes y domingo de semana actual</span></div>
         <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--purple)">Cierres mes</span><span class="doc-kpi-formula">FIN dentro del mes calendario actual</span></div>
         <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--green)">Tasa renovación</span><span class="doc-kpi-formula">RENOVÓ="SI" / total cierres × 100</span></div>
-        <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--red)">Pacientes críticos</span><span class="doc-kpi-formula">NIVEL RIESGO contiene "CRÍT"</span></div>
         <div class="doc-kpi-row"><span class="doc-kpi-name" style="color:var(--blue)">Ocupación promedio</span><span class="doc-kpi-formula">AVG(OCUP. %) de todos los profesionales</span></div>
       </div>
     </div>
@@ -868,7 +803,6 @@ const URLS = {
   eq1: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRd9PjjSPotj_R54s-yCiNfc3HASKolkXZycNM2UiBQ5V7JRrwpJneyYJx7THSX54qnw5gPdBmYEgIO/pub?gid=1557785795&single=true&output=csv',
   eq2: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRR7VG5z2ICPJ2Kzi9wZ_SuXQ2ia1AQjSCn_w6oXgT3trrnkTjjXVFQZnbaeRawKa2NwHLaJQhZg0dL/pub?gid=1557785795&single=true&output=csv',
   eq3: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRD6zm1NoNznMatzctdRU1etJ3jfR1FVHmMOW5hHLiSTcCBgRpquE6-jAHUL6gbsBq11kZTlXx_7FjQ/pub?gid=1557785795&single=true&output=csv',
-  adherencia: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2O5nKEHPlQThz-95nZJ_XClZR--s5LwBKdY5o3rSw84XjboXob2QrJj2yJKlx9UMoaUKmDqEtAsaj/pub?gid=770594017&single=true&output=csv',
   disponibilidad: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2O5nKEHPlQThz-95nZJ_XClZR--s5LwBKdY5o3rSw84XjboXob2QrJj2yJKlx9UMoaUKmDqEtAsaj/pub?gid=188144136&single=true&output=csv',
   // Registro de pausas de alumnos (planilla "Registro de pausa alumnos")
   pausas: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vToX6_paNAZxhwgmdHB_f3hKM3sK5RKcimFt9B_rafTIJ91l58PByAOsjqyjKDMNJK899BydBXgltsJ/pub?output=csv',
@@ -877,7 +811,7 @@ const URLS = {
 /* ═══════════════════════════════════════
    GLOBAL STATE
    ═══════════════════════════════════════ */
-let RAW = { eq1:[], eq2:[], eq3:[], disp:[], adh:[], pausas:[], agendas:[] };
+let RAW = { eq1:[], eq2:[], eq3:[], disp:[], pausas:[], agendas:[] };
 let FILTER = { from: null, to: null, mode: 'todo' };
 let CHARTS = {};
 // Estado de cada proxy de disponibilidad. Se muestra en la pestaña Disponibilidad:
@@ -1201,9 +1135,7 @@ function rerender(){
     {label:'Equipo 3', rows: filterRows(RAW.eq3, 'FIN')}
   ];
   try{ renderPrograma(allEq); }catch(e){ console.error(e); }
-  try{ renderCierres(allEq); }catch(e){ console.error(e); }
   if(RAW.disp.length) try{ renderDisp(RAW.disp); }catch(e){ console.error(e); }
-  if(RAW.adh.length) try{ renderAdh(filterRows(RAW.adh, 'FECHA REUNIÓN')); }catch(e){ console.error(e); }
   if(RAW.pausas.length) try{ renderPausas(RAW.pausas); }catch(e){ console.error(e); }
   try{ renderAgendas(filterRows(RAW.agendas, 'FECHA')); }catch(e){ console.error(e); }
   try{ renderHistorico(); }catch(e){ console.error(e); }
@@ -1213,80 +1145,45 @@ function rerender(){
    RENDER: PROGRAMA
    ═══════════════════════════════════════ */
 function renderPrograma(allEq){
-  const week = getWeekRange();
-  const month = getMonthRange();
-
-  function statsFor(rows, rawRows){
-    const activos = rawRows.filter(r=>estadoDe(r)==='ACTIVO');
-    const pausa = rawRows.filter(r=>estadoDe(r).includes('PAUSA'));
-    const finalizados = rawRows.filter(r=>estadoDe(r).includes('FINALIZ'));
-    const sinEstado = rawRows.filter(r=>!estadoDe(r));
-    const total = rawRows.length;
-    const cierresSemana = rawRows.filter(r=>inRange(r.FIN, week));
-    const cierresMes = rawRows.filter(r=>inRange(r.FIN, month));
-    return {total, activos:activos.length, pausa:pausa.length, finalizados:finalizados.length, sinEstado,
-            cierresSemana:cierresSemana.length, cierresMes:cierresMes.length};
-  }
-
-  function metricsHTML(s, label){
-    const aviso = s.sinEstado.length
-      ? `<div class="disp-alert-banner" style="margin-bottom:1.25rem"><i class="ti ti-alert-triangle"></i>${s.sinEstado.length} paciente${s.sinEstado.length>1?'s':''} sin ESTADO en la planilla: ${s.sinEstado.map(r=>r['NOMBRE COMPLETO']).join(', ')}</div>`
-      : '';
-    return `<div class="metrics">
-      <div class="mc blue"><div class="mc-label">Total pacientes</div><div class="mc-val b">${s.total}</div><div class="mc-sub">${label}</div></div>
-      <div class="mc green"><div class="mc-label">Activos</div><div class="mc-val g">${s.activos}</div><div class="mc-sub">En programa</div></div>
-      <div class="mc amber"><div class="mc-label">En pausa</div><div class="mc-val a">${s.pausa}</div><div class="mc-sub">Pausados</div></div>
-      <div class="mc"><div class="mc-label">Finalizados</div><div class="mc-val m">${s.finalizados}</div><div class="mc-sub">Completaron</div></div>
-      <div class="mc orange"><div class="mc-label">Cierres semana</div><div class="mc-val o">${s.cierresSemana}</div><div class="mc-sub">Semana actual</div></div>
-      <div class="mc purple"><div class="mc-label">Cierres mes</div><div class="mc-val p">${s.cierresMes}</div><div class="mc-sub">Mes actual</div></div>
-    </div>${aviso}`;
-  }
-
-  function pausaListHTML(rows){
-    const pausa = rows.filter(r=>estadoDe(r).includes('PAUSA'));
-    if(!pausa.length) return '';
-    return `<div class="section"><div class="sec-hdr"><i class="ti ti-player-pause" style="color:var(--amber)"></i><span class="sec-title">Pacientes en pausa</span><span class="sec-badge sb-a">${pausa.length}</span></div>
-      <div class="ct-table">${pausa.map(r=>{
-        const nombre = r['NOMBRE COMPLETO']||'—';
-        const dur = r.DURACION||'';
-        const sem = r['SEMANA DEL PROGRAMA']||'';
-        return `<div class="ct-row">
-          <div class="ct-av av-a">${initials(nombre)}</div>
-          <div class="ct-info"><div class="ct-name">${nombre}</div><div class="ct-meta">${[dur,sem].filter(Boolean).join(' · ')}</div></div>
-          <span class="badge bx-a">En pausa</span>
-        </div>`;
-      }).join('')}</div></div>`;
-  }
-
-  const allRawProg = [...RAW.eq1, ...RAW.eq2, ...RAW.eq3];
-  const allRows = [...allEq[0].rows, ...allEq[1].rows, ...allEq[2].rows];
-  const sAll = statsFor(allRows, allRawProg);
-  let allHTML = metricsHTML(sAll, 'Todos los equipos');
-  allEq.forEach((eq, i) => {
-    const rawRowsProg = [RAW.eq1, RAW.eq2, RAW.eq3][i];
-    const s = statsFor(eq.rows, rawRowsProg);
-    allHTML += `<div class="eq-sep eq${i+1}"><i class="ti ti-users" style="font-size:14px"></i>${eq.label} — ${s.total} pacientes · ${s.activos} activos · ${s.pausa} pausa${s.finalizados?` · ${s.finalizados} finalizados`:''} · ${s.cierresSemana} cierres semana</div>`;
-  });
-  allHTML += pausaListHTML(allRawProg);
-  g('programa-all').innerHTML = allHTML;
-
-  allEq.forEach((eq, i) => {
-    const rawRowsProg = [RAW.eq1, RAW.eq2, RAW.eq3][i];
-    const s = statsFor(eq.rows, rawRowsProg);
-    let html = metricsHTML(s, eq.label);
-    html += pausaListHTML(rawRowsProg);
-    g('programa-eq'+(i+1)).innerHTML = html;
-  });
-}
-
-/* ═══════════════════════════════════════
-   RENDER: CIERRES
-   ═══════════════════════════════════════ */
-function renderCierres(allEq){
+  // Programa y Cierres unificados: UN solo set de KPIs, con la misma definición en
+  // la vista "Todos" y en cada equipo. Los conteos salen siempre de la planilla
+  // completa (RAW); el filtro de período solo afecta el listado "Próximos cierres".
   const week = getWeekRange();
   const month = getMonthRange();
   const isCustomFilter = FILTER.mode !== 'todo';
   const today = new Date(); today.setHours(0,0,0,0);
+  const mesLabel = today.toLocaleDateString('es-AR',{month:'long'});
+  const porFin = (a,b)=>{
+    const da=parseDate(a.FIN), db=parseDate(b.FIN);
+    if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1;
+    return da-db;
+  };
+
+  function statsFor(rawRows){
+    return {
+      total: rawRows.length,
+      activos: rawRows.filter(r=>estadoDe(r)==='ACTIVO').length,
+      pausa: rawRows.filter(r=>estadoDe(r).includes('PAUSA')).length,
+      finalizados: rawRows.filter(r=>estadoDe(r).includes('FINALIZ')).length,
+      sinEstado: rawRows.filter(r=>!estadoDe(r)),
+      cierresSemana: rawRows.filter(r=>inRange(r.FIN, week)),
+      cierresMes: rawRows.filter(r=>inRange(r.FIN, month)),
+    };
+  }
+
+  function kpisHTML(s, label){
+    const pct = n => s.total ? Math.round(n/s.total*100)+'%' : '—';
+    const aviso = s.sinEstado.length
+      ? `<div class="disp-alert-banner" style="margin-bottom:1.25rem"><i class="ti ti-alert-triangle"></i>${s.sinEstado.length} paciente${s.sinEstado.length>1?'s':''} sin ESTADO en la planilla: ${s.sinEstado.map(r=>r['NOMBRE COMPLETO']).join(', ')}</div>`
+      : '';
+    return `<div class="metrics">
+      <div class="mc green"><div class="mc-label">Activos</div><div class="mc-val g">${s.activos}</div><div class="mc-sub">de ${s.total} pacientes · ${label}</div></div>
+      <div class="mc amber"><div class="mc-label">En pausa</div><div class="mc-val a">${s.pausa}</div><div class="mc-sub">${pct(s.pausa)} del total</div></div>
+      <div class="mc"><div class="mc-label">Finalizados</div><div class="mc-val m">${s.finalizados}</div><div class="mc-sub">${pct(s.finalizados)} del total</div></div>
+      <div class="mc orange"><div class="mc-label">Cierres semana</div><div class="mc-val o">${s.cierresSemana.length}</div><div class="mc-sub">FIN de lunes a domingo</div></div>
+      <div class="mc purple"><div class="mc-label">Cierres mes</div><div class="mc-val p">${s.cierresMes.length}</div><div class="mc-sub" style="text-transform:capitalize">FIN en ${mesLabel}</div></div>
+    </div>${aviso}`;
+  }
 
   function urgencyStyle(fin){
     const d = parseDate(fin);
@@ -1301,11 +1198,9 @@ function renderCierres(allEq){
   function cierreRow(r){
     const nombre = r['NOMBRE COMPLETO']||'—';
     const fin = r.FIN||'';
-    const dur = r.DURACION||'';
-    const sem = r['SEMANA DEL PROGRAMA']||'';
     const notas = r['Notas Cierre']||r['NOTAS CIERRE']||r.NOTAS||'';
     const {av, bxFin, tag, urgTxt} = urgencyStyle(fin);
-    const meta = [dur, sem, notas].filter(Boolean).join(' · ');
+    const meta = [r.DURACION, r['SEMANA DEL PROGRAMA'], notas].filter(Boolean).join(' · ');
     return `<div class="ct-row">
       <div class="ct-av ${av}">${initials(nombre)}</div>
       <div class="ct-info"><div class="ct-name">${nombre}</div><div class="ct-meta">${meta||'—'}</div></div>
@@ -1318,80 +1213,56 @@ function renderCierres(allEq){
 
   function cierreTable(rows){
     if(!rows.length) return emptyState('Sin cierres en este periodo.');
-    const sorted = [...rows].sort((a,b)=>{
-      const da=parseDate(a.FIN), db=parseDate(b.FIN);
-      if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1;
-      return da-db;
-    });
-    return `<div class="ct-table">${sorted.map(r=>cierreRow(r)).join('')}</div>`;
+    return `<div class="ct-table">${[...rows].sort(porFin).map(cierreRow).join('')}</div>`;
   }
 
-  function cierresBlock(filteredRows, rawRows, label){
-    // KPIs fijos siempre desde RAW
-    const cSem = rawRows.filter(r=>inRange(r.FIN, week));
-    const cMes = rawRows.filter(r=>inRange(r.FIN, month));
-    const in30 = new Date(today); in30.setDate(in30.getDate()+30); in30.setHours(23,59,59,999);
-    const cNext30 = rawRows.filter(r=>{ const d=parseDate(r.FIN); return d && d>=today && d<=in30; });
+  function seccion(icono, color, titulo, badgeCls, badge, cuerpo){
+    return `<div class="section"><div class="sec-hdr"><i class="ti ${icono}" style="color:${color}"></i><span class="sec-title">${titulo}</span><span class="sec-badge ${badgeCls}">${badge}</span></div>${cuerpo}</div>`;
+  }
 
-    // Filas del período para el desglose por mes
-    let periodRows;
-    if(isCustomFilter){
-      // Con filtro activo: filas filtradas que tengan FIN (INICIO + DURACION ya calculado)
-      periodRows = filteredRows.filter(r=>r.FIN && parseDate(r.FIN));
-    } else {
-      // Sin filtro: todos los cierres futuros desde hoy
-      periodRows = rawRows.filter(r=>{ const d=parseDate(r.FIN); return d && d>=today; });
-    }
-    // Ordenar por fecha de cierre
-    periodRows = [...periodRows].sort((a,b)=>{
-      const da=parseDate(a.FIN), db=parseDate(b.FIN);
-      if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1;
-      return da-db;
-    });
-
-    const byMonth = groupCierresByMonth(periodRows);
-    const periodSub = isCustomFilter ? getPeriodLabel() : 'desde hoy';
-
-    let html = `<div class="metrics">
-      <div class="mc orange"><div class="mc-label">Esta semana</div><div class="mc-val o">${cSem.length}</div><div class="mc-sub">${label}</div></div>
-      <div class="mc purple"><div class="mc-label">Este mes</div><div class="mc-val p">${cMes.length}</div><div class="mc-sub">Mes en curso</div></div>
-      <div class="mc amber"><div class="mc-label">Próximos 30 días</div><div class="mc-val a">${cNext30.length}</div><div class="mc-sub">Desde hoy</div></div>
-      <div class="mc blue"><div class="mc-label">Total período</div><div class="mc-val b">${periodRows.length}</div><div class="mc-sub">${periodSub}</div></div>
-    </div>`;
-
-    // Semana actual siempre visible
-    html += `<div class="section">
-      <div class="sec-hdr"><i class="ti ti-calendar-event" style="color:var(--orange)"></i>
-        <span class="sec-title">Semana actual</span>
-        <span class="sec-badge sb-a">${cSem.length} pacientes</span>
-      </div>
-      ${cierreTable(cSem)}
-    </div>`;
-
-    // Desglose mes a mes del período
-    if(byMonth.length){
-      byMonth.forEach(m=>{
-        html += `<div class="section">
-          <div class="sec-hdr"><i class="ti ti-calendar-month" style="color:var(--purple)"></i>
-            <span class="sec-title">${m.fullLabel}</span>
-            <span class="sec-badge sb-gr">${m.rows.length} pacientes</span>
-          </div>
-          ${cierreTable(m.rows)}
+  function pausaListHTML(rawRows){
+    const pausa = rawRows.filter(r=>estadoDe(r).includes('PAUSA'));
+    if(!pausa.length) return '';
+    return seccion('ti-player-pause','var(--amber)','Pacientes en pausa','sb-a',pausa.length,
+      `<div class="ct-table">${pausa.map(r=>{
+        const nombre = r['NOMBRE COMPLETO']||'—';
+        return `<div class="ct-row">
+          <div class="ct-av av-a">${initials(nombre)}</div>
+          <div class="ct-info"><div class="ct-name">${nombre}</div><div class="ct-meta">${[r.DURACION, r['SEMANA DEL PROGRAMA']].filter(Boolean).join(' · ')}</div></div>
+          <span class="badge bx-a">En pausa</span>
         </div>`;
-      });
-    } else {
-      html += `<div class="section"><div class="sec-hdr"><i class="ti ti-calendar-month" style="color:var(--muted)"></i><span class="sec-title">Próximos cierres</span></div>${emptyState('Sin cierres en el período seleccionado.')}</div>`;
-    }
-
-    return html;
+      }).join('')}</div>`);
   }
 
-  const allRawCierres = [...RAW.eq1, ...RAW.eq2, ...RAW.eq3];
+  // Próximos cierres agrupados por mes: sin filtro, desde hoy; con filtro, los del período elegido
+  function proximosHTML(filteredRows, rawRows){
+    const rows = (isCustomFilter
+      ? filteredRows.filter(r=>r.FIN && parseDate(r.FIN))
+      : rawRows.filter(r=>{ const d=parseDate(r.FIN); return d && d>=today; })
+    ).sort(porFin);
+    const byMonth = groupCierresByMonth(rows);
+    if(!byMonth.length) return seccion('ti-calendar-month','var(--muted)','Próximos cierres','sb-gr',0, emptyState('Sin cierres en el período seleccionado.'));
+    return byMonth.map(m=>seccion('ti-calendar-month','var(--purple)',`Cierres ${m.fullLabel}`,'sb-gr',`${m.rows.length} pacientes`, cierreTable(m.rows))).join('');
+  }
+
+  function bloque(filteredRows, rawRows, label, extra){
+    const s = statsFor(rawRows);
+    return kpisHTML(s, label) + (extra ? extra() : '')
+      + seccion('ti-calendar-event','var(--orange)','Cierres de esta semana','sb-a',`${s.cierresSemana.length} pacientes`, cierreTable(s.cierresSemana))
+      + pausaListHTML(rawRows)
+      + proximosHTML(filteredRows, rawRows);
+  }
+
+  const raws = [RAW.eq1, RAW.eq2, RAW.eq3];
+  const allRaw = [...RAW.eq1, ...RAW.eq2, ...RAW.eq3];
   const allRows = [...allEq[0].rows, ...allEq[1].rows, ...allEq[2].rows];
-  g('cierres-all').innerHTML = cierresBlock(allRows, allRawCierres, 'Todos los equipos');
+  // Vista "Todos": mismo bloque + una línea por equipo con los mismos KPIs
+  g('programa-all').innerHTML = bloque(allRows, allRaw, 'Todos los equipos', ()=>allEq.map((eq,i)=>{
+    const s = statsFor(raws[i]);
+    return `<div class="eq-sep eq${i+1}"><i class="ti ti-users" style="font-size:14px"></i>${eq.label} — ${s.activos} activos · ${s.pausa} en pausa · ${s.finalizados} finalizados · ${s.cierresSemana.length} cierres semana · ${s.cierresMes.length} cierres mes</div>`;
+  }).join(''));
   allEq.forEach((eq,i)=>{
-    const rawRows = [RAW.eq1,RAW.eq2,RAW.eq3][i];
-    g('cierres-eq'+(i+1)).innerHTML = cierresBlock(eq.rows, rawRows, eq.label);
+    g('programa-eq'+(i+1)).innerHTML = bloque(eq.rows, raws[i], eq.label);
   });
 }
 
@@ -1639,338 +1510,6 @@ function renderDisp(data){
 }
 
 /* ═══════════════════════════════════════
-   RENDER: ADHERENCIA V2 — Vista por Reunión
-   ═══════════════════════════════════════ */
-function renderAdh(data){
-
-  function nivelCfg(nivel){
-    const n=(nivel||'').toLowerCase();
-    if(n.includes('crít')||n.includes('crit')) return {bx:'bx-r',label:'Crítico',prio:0,color:'var(--red)'};
-    if(n.includes('moder')||n.includes('bajo')) return {bx:'bx-a',label:'Moderado',prio:1,color:'var(--amber)'};
-    return {bx:'bx-gr',label:'Monitoreo',prio:2,color:'var(--muted)'};
-  }
-
-  function getUniqueDates(rows){
-    const seen=new Set(), dates=[];
-    rows.forEach(r=>{ const f=(r['FECHA REUNIÓN']||'').trim(); if(f&&!seen.has(f)){seen.add(f);dates.push(f);} });
-    dates.sort((a,b)=>{ const da=parseDate(a),db=parseDate(b); if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1; return db-da; });
-    return dates;
-  }
-
-  function buildLatestMap(rows){
-    const map={};
-    rows.forEach(r=>{
-      const name=(r['NOMBRE PACIENTE']||r.PACIENTE||'').trim(); if(!name) return;
-      if(!map[name]){map[name]=r;return;}
-      const d1=parseDate(r['FECHA REUNIÓN']||''),d2=parseDate(map[name]['FECHA REUNIÓN']||'');
-      if(d1&&(!d2||d1>d2)) map[name]=r;
-    });
-    return Object.values(map);
-  }
-
-  /* Card expandida (Críticos y Moderados) */
-  function patientCard(row){
-    const nombre=(row['NOMBRE PACIENTE']||row.PACIENTE||'—').trim();
-    const nivel=row['NIVEL RIESGO']||row.NIVEL||'';
-    const tipo=row['TIPO PROBLEMA']||'';
-    const ctx=row['CONTEXTO / SITUACIÓN']||row['CONTEXTO/SITUACIÓN']||row.CONTEXTO||'';
-    const accion=row['ACCIONABLE PRINCIPAL']||row.ACCIONABLE||'';
-    const resp=row['RESPONSABLE ACCIONABLE']||row.RESPONSABLE||'—';
-    const fechaLim=row['FECHA LÍMITE']||row.FECHA||'';
-    const estado=row['ESTADO ACCIONABLE']||row['ESTADO']||'PENDIENTE';
-    const {bx,label,color}=nivelCfg(nivel);
-    const cardId='pc-'+nombre.replace(/[^a-zA-Z0-9]/g,'-');
-    const sk='adhs_'+cardId;
-    const stored=sessionStorage.getItem(sk);
-    const efectivo=stored||estado;
-    const isDone=efectivo.toUpperCase().includes('RESUELTO')||efectivo.toUpperCase().includes('HECHO');
-    const histCount=(RAW.adh||[]).filter(r=>(r['NOMBRE PACIENTE']||r.PACIENTE||'').trim()===nombre).length;
-    const safeNombre=nombre.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-
-    return `<div class="adh2-card" id="${cardId}" style="border-top-color:${color}">
-      <div class="adh2-top">
-        <div class="adh2-left">
-          <div class="adh2-name-row">
-            <span class="adh2-name" onclick="openPatientPanel('${safeNombre}')">${nombre}</span>
-            <span class="badge ${bx}" style="font-size:9px">${label}</span>
-          </div>
-          ${tipo?`<div class="adh2-tipo"><i class="ti ti-tag"></i>${tipo}</div>`:''}
-          ${ctx?`<div class="adh2-ctx">${ctx}</div>`:''}
-        </div>
-        <button class="adh2-hist-btn" onclick="openPatientPanel('${safeNombre}')">
-          <i class="ti ti-history"></i><span>${histCount} entrada${histCount!==1?'s':''}</span>
-        </button>
-      </div>
-      ${accion
-        ?`<div class="adh2-accionable">
-            <div class="adh2-ac-text"><i class="ti ti-arrow-narrow-right" style="color:var(--muted2)"></i><span>${accion}</span></div>
-            <div class="adh2-ac-footer">
-              <span class="ac-resp"><i class="ti ti-user" style="font-size:9px"></i>${resp}</span>
-              ${fechaLim?`<span style="font-size:9px;color:var(--muted);font-family:'DM Mono',monospace"><i class="ti ti-clock" style="font-size:10px;vertical-align:middle"></i> ${fechaLim}</span>`:''}
-              <button class="adh2-status-btn${isDone?' done':''}" onclick="toggleAdhStatus(this,'${sk}')">
-                <i class="ti ${isDone?'ti-circle-check':'ti-circle'}"></i>
-                <span>${isDone?'Hecho':'Pendiente'}</span>
-              </button>
-            </div>
-          </div>`
-        :`<div class="adh2-accionable adh2-no-ac"><i class="ti ti-minus"></i>Sin accionable registrado</div>`
-      }
-    </div>`;
-  }
-
-  /* Card Moderado — con avatar amber, contexto completo y tinte cálido */
-  function moderadoCard(row){
-    const nombre=(row['NOMBRE PACIENTE']||row.PACIENTE||'—').trim();
-    const tipo=row['TIPO PROBLEMA']||'';
-    const ctx=row['CONTEXTO / SITUACIÓN']||row['CONTEXTO/SITUACIÓN']||row.CONTEXTO||'';
-    const accion=row['ACCIONABLE PRINCIPAL']||row.ACCIONABLE||'';
-    const resp=row['RESPONSABLE ACCIONABLE']||row.RESPONSABLE||'—';
-    const fechaLim=row['FECHA LÍMITE']||row.FECHA||'';
-    const estado=row['ESTADO ACCIONABLE']||row['ESTADO']||'PENDIENTE';
-    const cardId='pc-'+nombre.replace(/[^a-zA-Z0-9]/g,'-');
-    const sk='adhs_'+cardId;
-    const stored=sessionStorage.getItem(sk);
-    const efectivo=stored||estado;
-    const isDone=efectivo.toUpperCase().includes('RESUELTO')||efectivo.toUpperCase().includes('HECHO');
-    const histCount=(RAW.adh||[]).filter(r=>(r['NOMBRE PACIENTE']||r.PACIENTE||'').trim()===nombre).length;
-    const safeNombre=nombre.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-
-    return `<div class="adh2-card mod" id="${cardId}" style="border-top-color:var(--amber)">
-      <div class="adh2-top">
-        <div class="adh2-mod-av">${initials(nombre)}</div>
-        <div class="adh2-left">
-          <div class="adh2-name-row">
-            <span class="adh2-name" onclick="openPatientPanel('${safeNombre}')">${nombre}</span>
-            <span class="badge bx-a" style="font-size:9px">Moderado</span>
-          </div>
-          ${tipo?`<div class="adh2-tipo"><i class="ti ti-tag"></i>${tipo}</div>`:''}
-          ${ctx?`<div class="adh2-ctx full">${ctx}</div>`:''}
-        </div>
-        <button class="adh2-hist-btn" onclick="openPatientPanel('${safeNombre}')">
-          <i class="ti ti-history"></i><span>${histCount} entrada${histCount!==1?'s':''}</span>
-        </button>
-      </div>
-      ${accion
-        ?`<div class="adh2-accionable" style="border-color:var(--aborder)">
-            <div class="adh2-ac-text"><i class="ti ti-arrow-narrow-right" style="color:var(--amber)"></i><span>${accion}</span></div>
-            <div class="adh2-ac-footer">
-              <span class="ac-resp"><i class="ti ti-user" style="font-size:9px"></i>${resp}</span>
-              ${fechaLim?`<span style="font-size:9px;color:var(--muted);font-family:'DM Mono',monospace"><i class="ti ti-clock" style="font-size:10px;vertical-align:middle"></i> ${fechaLim}</span>`:''}
-              <button class="adh2-status-btn${isDone?' done':''}" onclick="toggleAdhStatus(this,'${sk}')">
-                <i class="ti ${isDone?'ti-circle-check':'ti-circle'}"></i>
-                <span>${isDone?'Hecho':'Pendiente'}</span>
-              </button>
-            </div>
-          </div>`
-        :`<div class="adh2-accionable adh2-no-ac"><i class="ti ti-minus"></i>Sin accionable registrado</div>`
-      }
-    </div>`;
-  }
-
-  /* Card compacta (Monitoreo) */
-  function monitCard(row){
-    const nombre=(row['NOMBRE PACIENTE']||row.PACIENTE||'—').trim();
-    const accion=row['ACCIONABLE PRINCIPAL']||row.ACCIONABLE||'';
-    const resp=row['RESPONSABLE ACCIONABLE']||row.RESPONSABLE||'';
-    const histCount=(RAW.adh||[]).filter(r=>(r['NOMBRE PACIENTE']||r.PACIENTE||'').trim()===nombre).length;
-    const safeNombre=nombre.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    return `<div class="adh2-monit-card">
-      <div class="adh2-monit-left">
-        <div class="adh2-monit-av">${initials(nombre)}</div>
-        <div style="min-width:0">
-          <div class="adh2-monit-name" onclick="openPatientPanel('${safeNombre}')">${nombre}</div>
-          ${accion?`<div class="adh2-monit-ac">${accion}${resp?' · '+resp:''}</div>`:''}
-        </div>
-      </div>
-      <span class="badge bx-gr" style="font-size:9px;flex-shrink:0">${histCount} entrada${histCount!==1?'s':''}</span>
-    </div>`;
-  }
-
-  /* Sección principal de una reunión o resumen */
-  function meetingView(rows, viewKey){
-    const criticos=rows.filter(r=>nivelCfg(r['NIVEL RIESGO']||'').prio===0);
-    const moderados=rows.filter(r=>nivelCfg(r['NIVEL RIESGO']||'').prio===1);
-    const monitoreo=rows.filter(r=>nivelCfg(r['NIVEL RIESGO']||'').prio===2);
-    const total=rows.length;
-    if(!total) return emptyState('Sin pacientes en esta vista.');
-
-    let html=`<div class="metrics">
-      <div class="mc red"><div class="mc-label">Críticos</div><div class="mc-val r">${criticos.length}</div><div class="mc-sub">Acción inmediata</div></div>
-      <div class="mc amber"><div class="mc-label">Moderados</div><div class="mc-val a">${moderados.length}</div><div class="mc-sub">Seguimiento activo</div></div>
-      <div class="mc"><div class="mc-label">Monitoreo</div><div class="mc-val m">${monitoreo.length}</div><div class="mc-sub">Vigilancia</div></div>
-      <div class="mc blue"><div class="mc-label">Total</div><div class="mc-val b">${total}</div><div class="mc-sub">En esta vista</div></div>
-    </div>`;
-
-    if(criticos.length){
-      html+=`<div class="section">
-        <div class="sec-hdr">
-          <i class="ti ti-alert-circle" style="color:var(--red)"></i>
-          <span class="sec-title">Críticos</span>
-          <span class="sec-badge sb-r">${criticos.length}</span>
-        </div>
-        <div class="adh2-grid-full">${criticos.map(r=>patientCard(r)).join('')}</div>
-      </div>`;
-    }
-
-    if(moderados.length){
-      html+=`<div class="section">
-        <div class="sec-hdr">
-          <i class="ti ti-alert-triangle" style="color:var(--amber)"></i>
-          <span class="sec-title">Moderados</span>
-          <span class="sec-badge sb-a">${moderados.length}</span>
-        </div>
-        <div class="adh2-grid-mod">${moderados.map(r=>moderadoCard(r)).join('')}</div>
-      </div>`;
-    }
-
-    if(monitoreo.length){
-      const mk='monit-'+viewKey;
-      html+=`<div class="section">
-        <div class="sec-hdr adh2-monit-toggle" onclick="toggleMonitoreo('${mk}')">
-          <i class="ti ti-eye" style="color:var(--muted)"></i>
-          <span class="sec-title" style="color:var(--muted2)">Monitoreo</span>
-          <span class="sec-badge sb-gr">${monitoreo.length}</span>
-          <i class="ti ti-chevron-down adh2-chevron-icon" id="${mk}-icon"></i>
-        </div>
-        <div class="adh2-monit-list" id="${mk}" style="display:none">
-          ${monitoreo.map(r=>monitCard(r)).join('')}
-        </div>
-      </div>`;
-    }
-
-    return html;
-  }
-
-  /* Bloque completo para un panel de equipo */
-  function adhBlock(rows, eqKey){
-    const dates=getUniqueDates(rows);
-    if(!rows.length) return emptyState('Sin registros en el período seleccionado.');
-
-    const pillAll=`<button class="adh2-pill adh2-pill-all active" onclick="selectMeeting('${eqKey}','__all__',this)">Todas</button>`;
-    const datePills=dates.map(d=>`<button class="adh2-pill" onclick="selectMeeting('${eqKey}','${d}',this)">${d}</button>`).join('');
-
-    /* Vista "Todas": entrada más reciente por paciente */
-    const latest=buildLatestMap(rows);
-    latest.sort((a,b)=>nivelCfg(a['NIVEL RIESGO']||'').prio-nivelCfg(b['NIVEL RIESGO']||'').prio);
-
-    let views=`<div class="adh2-meeting-view active" id="adh2v-${eqKey}-__all__">
-      ${meetingView(latest, eqKey+'-all')}
-    </div>`;
-
-    dates.forEach(d=>{
-      const mRows=rows.filter(r=>(r['FECHA REUNIÓN']||'').trim()===d);
-      mRows.sort((a,b)=>nivelCfg(a['NIVEL RIESGO']||'').prio-nivelCfg(b['NIVEL RIESGO']||'').prio);
-      const safeD=d.replace(/\//g,'');
-      views+=`<div class="adh2-meeting-view" id="adh2v-${eqKey}-${safeD}">
-        ${meetingView(mRows, eqKey+'-'+safeD)}
-      </div>`;
-    });
-
-    return `<div class="adh2-nav">
-      <div class="adh2-nav-label"><i class="ti ti-calendar-event"></i>Reunión</div>
-      <div class="adh2-pills" id="adh2pills-${eqKey}">${pillAll}${datePills}</div>
-    </div>
-    ${views}`;
-  }
-
-  const eq1=data.filter(r=>(r.EQUIPO||'').includes('1'));
-  const eq2=data.filter(r=>(r.EQUIPO||'').includes('2'));
-  const eq3=data.filter(r=>(r.EQUIPO||'').includes('3'));
-
-  g('adherencia-all').innerHTML=adhBlock(data,'all');
-  g('adherencia-eq1').innerHTML=adhBlock(eq1,'eq1');
-  g('adherencia-eq2').innerHTML=adhBlock(eq2,'eq2');
-  g('adherencia-eq3').innerHTML=adhBlock(eq3,'eq3');
-}
-
-/* ── Seleccionar reunión ── */
-function selectMeeting(eqKey, dateStr, btn){
-  const container=g('adherencia-'+eqKey); if(!container) return;
-  container.querySelectorAll('.adh2-meeting-view').forEach(v=>v.classList.remove('active'));
-  const pills=g('adh2pills-'+eqKey); if(pills) pills.querySelectorAll('.adh2-pill').forEach(p=>p.classList.remove('active'));
-  btn.classList.add('active');
-  const safeD=dateStr==='__all__'?'__all__':dateStr.replace(/\//g,'');
-  const target=g('adh2v-'+eqKey+'-'+safeD); if(target) target.classList.add('active');
-}
-
-/* ── Toggle monitoreo ── */
-function toggleMonitoreo(key){
-  const list=g(key); if(!list) return;
-  const icon=g(key+'-icon');
-  const open=list.style.display!=='none';
-  list.style.display=open?'none':'flex';
-  if(icon) icon.classList.toggle('open',!open);
-}
-
-/* ── Toggle estado accionable (sessionStorage) ── */
-function toggleAdhStatus(btn, sk){
-  const isDone=btn.classList.contains('done');
-  const newDone=!isDone;
-  sessionStorage.setItem(sk, newDone?'RESUELTO':'PENDIENTE');
-  btn.classList.toggle('done',newDone);
-  const icon=btn.querySelector('i'), span=btn.querySelector('span');
-  if(icon) icon.className='ti '+(newDone?'ti-circle-check':'ti-circle');
-  if(span) span.textContent=newDone?'Hecho':'Pendiente';
-}
-
-/* ── Panel lateral de historial ── */
-function openPatientPanel(nombre){
-  const history=(RAW.adh||[])
-    .filter(r=>(r['NOMBRE PACIENTE']||r.PACIENTE||'').trim()===nombre)
-    .sort((a,b)=>{
-      const da=parseDate(a['FECHA REUNIÓN']||''),db=parseDate(b['FECHA REUNIÓN']||'');
-      if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1; return db-da;
-    });
-
-  function nc(nivel){ const n=(nivel||'').toLowerCase(); if(n.includes('crít')||n.includes('crit')) return {bx:'bx-r',label:'Crítico'}; if(n.includes('moder')||n.includes('bajo')) return {bx:'bx-a',label:'Moderado'}; return {bx:'bx-gr',label:'Monitoreo'}; }
-
-  const bodyHTML=history.length ? history.map((row,i)=>{
-    const fecha=row['FECHA REUNIÓN']||'';
-    const semana=row['SEMANA ISO']||'';
-    const nivel=row['NIVEL RIESGO']||row.NIVEL||'';
-    const tipo=row['TIPO PROBLEMA']||'';
-    const ctx=row['CONTEXTO / SITUACIÓN']||row['CONTEXTO/SITUACIÓN']||row.CONTEXTO||'';
-    const accion=row['ACCIONABLE PRINCIPAL']||row.ACCIONABLE||'';
-    const resp=row['RESPONSABLE ACCIONABLE']||row.RESPONSABLE||'—';
-    const estado=row['ESTADO ACCIONABLE']||row['ESTADO']||'PENDIENTE';
-    const fechaLim=row['FECHA LÍMITE']||row.FECHA||'';
-    const {bx,label}=nc(nivel);
-    const isLatest=i===0;
-    const estadoBx=estado.toUpperCase().includes('RESUELTO')?'bx-g':estado.toUpperCase().includes('PROCESO')?'bx-a':'bx-gr';
-    return `<div class="ph-entry${isLatest?' latest':''}">
-      <div class="ph-entry-meta">
-        <span class="ph-entry-date"><i class="ti ti-calendar" style="font-size:11px"></i>${fecha||'Sin fecha'}${semana?' · Sem '+semana:''}</span>
-        <span class="badge ${bx}" style="font-size:9px">${label}</span>
-        ${isLatest?'<span class="badge bx-b" style="font-size:9px">Última</span>':''}
-      </div>
-      ${tipo?`<div style="font-size:11px;color:var(--muted2);margin-bottom:5px"><strong style="color:var(--text);font-weight:500">Problema:</strong> ${tipo}</div>`:''}
-      ${ctx?`<div class="ph-ctx">${ctx}</div>`:''}
-      ${accion?`<div class="ph-ac">
-        <div class="ph-ac-text">→ ${accion}</div>
-        <div class="ph-ac-footer">
-          <span class="ac-resp"><i class="ti ti-user" style="font-size:9px"></i>${resp}</span>
-          <span class="badge ${estadoBx}" style="font-size:9px">${estado}</span>
-          ${fechaLim?`<span style="font-size:9px;color:var(--muted);font-family:'DM Mono',monospace">Límite: ${fechaLim}</span>`:''}
-        </div>
-      </div>`:`<div style="font-size:11px;color:var(--muted);font-style:italic;margin-top:4px">Sin accionable registrado</div>`}
-    </div>`;
-  }).join('') : `<div style="color:var(--muted);font-size:12px;text-align:center;padding:24px 0">Sin historial disponible.</div>`;
-
-  g('phName').textContent=nombre;
-  g('phSubtitle').textContent=history.length+' registro'+(history.length!==1?'s':'')+' · historial completo';
-  g('phBody').innerHTML=bodyHTML;
-  g('phOverlay').classList.add('open');
-  g('phPanel').classList.add('open');
-  document.body.style.overflow='hidden';
-}
-
-function closePatientPanel(){
-  g('phOverlay').classList.remove('open');
-  g('phPanel').classList.remove('open');
-  document.body.style.overflow='';
-}
-
-/* ═══════════════════════════════════════
    RENDER: HISTÓRICO (Charts)
    ═══════════════════════════════════════ */
 const CHART_DEFAULTS = {
@@ -2017,7 +1556,6 @@ function groupByMonth(rows, dateCol){
 
 function renderHistorico(){
   const allRaw = [...RAW.eq1,...RAW.eq2,...RAW.eq3];
-  const adhRows = RAW.adh; // todos los registros de adherencia para tendencia
 
   // === CHART 1: Cierres por mes (bar) ===
   const finRows = allRaw.filter(r=>r.FIN);
@@ -2068,32 +1606,6 @@ function renderHistorico(){
       ]
     },
     options: JSON.parse(JSON.stringify(CHART_DEFAULTS))
-  });
-
-  // === CHART 4: Adherencia por nivel — última entrada por paciente ===
-  const latestAdhMap={};
-  adhRows.forEach(r=>{
-    const name=(r['NOMBRE PACIENTE']||r.PACIENTE||'').trim();
-    if(!name) return;
-    const ex=latestAdhMap[name];
-    if(!ex){latestAdhMap[name]=r;return;}
-    const d1=parseDate(r['FECHA REUNIÓN']||''),d2=parseDate(ex['FECHA REUNIÓN']||'');
-    if(d1&&(!d2||d1>d2)) latestAdhMap[name]=r;
-  });
-  const latestAdh=Object.values(latestAdhMap);
-  const cNivel=(arr,kw)=>arr.filter(r=>(r['NIVEL RIESGO']||'').toLowerCase().includes(kw)).length;
-  const criticos=cNivel(latestAdh,'crít')+cNivel(latestAdh,'crit');
-  const moderados=cNivel(latestAdh,'moder')+cNivel(latestAdh,'bajo');
-  const monit=Math.max(latestAdh.length-criticos-moderados,0);
-  destroyChart('riesgo');
-  const ctx4=g('chartRiesgo');
-  if(ctx4) CHARTS.riesgo=new Chart(ctx4,{
-    type:'polarArea',
-    data:{
-      labels:['Crítico','Moderado','Monitoreo'],
-      datasets:[{data:[criticos,moderados,monit],backgroundColor:['rgba(239,68,68,.6)','rgba(245,158,11,.6)','rgba(107,114,128,.4)'],borderColor:['rgba(239,68,68,.8)','rgba(245,158,11,.8)','rgba(107,114,128,.6)'],borderWidth:1}]
-    },
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#9CA3AF',font:{family:'Inter',size:11},padding:15}},tooltip:CHART_DEFAULTS.plugins.tooltip},scales:{r:{ticks:{display:false},grid:{color:'rgba(255,255,255,.05)'}}}}
   });
 
   // === CHART 5: Pacientes por equipo ===
@@ -3284,12 +2796,6 @@ function buildAiContext(){
       `\nPausas nuevas por mes: ${porMes}`;
   }
 
-  let adh = 'Sin datos.';
-  if(RAW.adh.length){
-    const nivel = (kw)=>RAW.adh.filter(r=>(r['NIVEL RIESGO']||'').toLowerCase().includes(kw)).length;
-    adh = `Registros de adherencia: ${RAW.adh.length} · Críticos: ${nivel('crít')+nivel('crit')} · Moderados: ${nivel('moder')}`;
-  }
-
   let disp = 'Sin datos.';
   if(RAW.disp.length){
     const ocup = RAW.disp.map(r=>parseFloat(String(r['OCUP %']||'').replace('%','').replace(',','.'))).filter(n=>!isNaN(n));
@@ -3310,12 +2816,11 @@ DEFINICIONES Y FÓRMULAS (documentadas en la pestaña Docs):
 - Tasa de pausa por equipo: pausas activas del equipo ÷ padrón del equipo × 100 (revela retención real, no solo conteo bruto).
 - Antigüedad: buckets 0–15 / 16–30 / 31–60 / +60 días; alerta ámbar >30d, roja >60d.
 - Estado de pacientes (planillas de equipo): ACTIVO / EN PAUSA / FINALIZADO; cierres = fecha FIN del programa.
-- Fuentes: Google Sheets publicados como CSV — planillas de pacientes por equipo, Registro de Pausas de Alumnos, Adherencia y Disponibilidad. El dashboard es 100% client-side.
+- Fuentes: Google Sheets publicados como CSV — planillas de pacientes por equipo, Registro de Pausas de Alumnos y Disponibilidad. El dashboard es 100% client-side.
 
 DATOS ACTUALES (agregados, actualizados ${new Date().toLocaleDateString('es-AR')} ${new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}):
 PROGRAMA:\n${programa}
 PAUSAS:\n${pausas}
-ADHERENCIA: ${adh}
 DISPONIBILIDAD: ${disp}
 
 Nota: no tenés acceso a datos individuales de pacientes, solo agregados. Si piden detalle por paciente, indicá que lo vean en la tabla correspondiente del dashboard.`;
@@ -3370,17 +2875,16 @@ async function loadAll(){
   // Carga progresiva: cada grupo de pestañas se dibuja apenas llegan SUS datos,
   // en vez de esperar a la fuente más lenta (antes todo esperaba a los proxies de Calendly).
 
-  // Grupo 1 — planillas de pacientes (CSV, rápidas): Programa, Cierres, Adherencia, Pausas, Histórico
+  // Grupo 1 — planillas de pacientes (CSV, rápidas): Programa, Pausas, Histórico
   const pPlanillas = Promise.all([
     medir('eq1', fetchSheet(URLS.eq1, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO')),
     medir('eq2', fetchSheet(URLS.eq2, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO')),
     medir('eq3', fetchSheet(URLS.eq3, 'NOMBRE COMPLETO', 'NOMBRE COMPLETO')),
-    medir('adherencia', fetchSheet(URLS.adherencia, 'SEMANA ISO', 'NOMBRE PACIENTE')),
     medir('pausas', fetchPausas()),
-  ]).then(([dEq1, dEq2, dEq3, dAdh, dPausas])=>{
+  ]).then(([dEq1, dEq2, dEq3, dPausas])=>{
     // Solo pacientes reales de la hoja "Pacientes" (sin fila de instrucciones ni basura)
     RAW.eq1 = cleanEqRows(dEq1); RAW.eq2 = cleanEqRows(dEq2); RAW.eq3 = cleanEqRows(dEq3);
-    RAW.adh = dAdh; RAW.pausas = dPausas;
+    RAW.pausas = dPausas;
     // Normalizar columnas (nuevas planillas usan INGRESO/SALIDA/DURACIÓN en lugar de INICIO/FIN/DURACION)
     normalizeEqRows(RAW.eq1); normalizeEqRows(RAW.eq2); normalizeEqRows(RAW.eq3);
     // Calcular FIN = INICIO + DURACION cuando falta
@@ -3392,9 +2896,6 @@ async function loadAll(){
       {label:'Equipo 3', rows:RAW.eq3}
     ];
     intentar('Programa', ()=>renderPrograma(allEq));
-    intentar('Cierres', ()=>renderCierres(allEq));
-    if(dAdh.length) intentar('Adh', ()=>renderAdh(dAdh));
-    else { ['adherencia-all','adherencia-eq1','adherencia-eq2','adherencia-eq3'].forEach(id=>{ g(id).innerHTML = emptyState('No se pudo cargar ADHERENCIA.'); }); errores++; }
     if(dPausas.length) intentar('Pausas', ()=>renderPausas(dPausas));
     else { g('pausas-metricas').innerHTML = emptyState('No se pudo cargar el REGISTRO DE PAUSAS.'); g('pausas-detalle').innerHTML = ''; errores++; }
     intentar('Historico', renderHistorico);
