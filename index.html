@@ -1914,7 +1914,7 @@ function renderAgendas(rows){
   });
 
   // ── Detalle con buscador + filtros por estado + export ──
-  AGENDAS_VIEW = [...rows].sort((a,b)=>String(b.FECHA+' '+b.HORA).localeCompare(String(a.FECHA+' '+a.HORA)));
+  AGENDAS_VIEW = [...rows].sort((a,b)=>(b.FECHA+' '+horaOrd(b.HORA)).localeCompare(a.FECHA+' '+horaOrd(a.HORA)));
   const PILLS = [['todas','Todas'],['sesion','Sesiones'],['control','Controles'],['programada','Programadas'],['realizada','Realizadas'],['cancelada','Canceladas'],['noshow','No-shows'],['sinauditar','⚠ Sin auditar'],['sinreportar','⚠ Sin reportar']];
   det.innerHTML = `<div class="section">
     <div class="sec-hdr"><i class="ti ti-calendar-event" style="color:var(--blue)"></i><span class="sec-title">Detalle de agendamientos</span><span class="sec-badge sb-b" id="agCount">${AGENDAS_VIEW.length}</span>
@@ -2133,7 +2133,7 @@ function renderAgendasDia(){
       </span>
     </div>
     <div class="disp-grid" style="margin-top:12px">${lista.map(p=>{
-      const ses = [...p.ses].sort((a,b)=>String(a.HORA).localeCompare(String(b.HORA)));
+      const ses = [...p.ses].sort((a,b)=>horaOrd(a.HORA).localeCompare(horaOrd(b.HORA)));
       const nCancel = ses.filter(r=>estadoAgenda(r)==='cancelada').length;
       const nNo = ses.filter(r=>estadoAgenda(r)==='noshow').length;
       const cardCls = 'disp-card'+(ses.length ? (nNo?' disp-crit':nCancel?' disp-warn':'') : '');
@@ -2145,9 +2145,11 @@ function renderAgendasDia(){
         </div>
         ${ses.length ? `<div style="display:flex;flex-direction:column;gap:4px">${ses.map(r=>{
           const e = estadoAgenda(r), m = ESTADO_META[e];
-          return `<div class="ac-row" style="align-items:center;flex-wrap:wrap" title="${r.EMAIL||''} · ${r.EVENTO||''}${r['MOTIVO CANCELACIÓN']?' · '+r['MOTIVO CANCELACIÓN']:''}">
-            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);flex-shrink:0">${r.HORA||'—'}</span>
-            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.PACIENTE||'—'}</span>
+          return `<div class="ac-row" style="align-items:center;flex-wrap:wrap;row-gap:6px" title="${r.EMAIL||''} · ${r.EVENTO||''}${r['MOTIVO CANCELACIÓN']?' · '+r['MOTIVO CANCELACIÓN']:''}">
+            <div style="flex:1 0 100%;display:flex;align-items:baseline;gap:8px;min-width:0">
+              <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);flex-shrink:0">${r.HORA||'—'}</span>
+              <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500">${r.PACIENTE||'—'}</span>
+            </div>
             ${tipoAgenda(r)==='Control'?'<span class="badge bx-p" style="flex-shrink:0" title="Sesión de control">Control</span>':''}
             <span class="badge ${m.cls}" style="flex-shrink:0">${m.lbl}</span>
             ${esAuditable(r)?(()=>{ const a=asistencia(r), am=ASIST_META[a];
@@ -2161,6 +2163,8 @@ function renderAgendasDia(){
     }).join('')}</div>
   </div>`;
 }
+// '8:30' → '08:30': Calendly/planilla guardan la hora sin cero a la izquierda y como texto ordenaría mal
+function horaOrd(h){ return String(h||'').padStart(5,'0'); }
 function moverDiaAgendas(delta){
   const d = parseDate(AGENDAS_DIA) || new Date();
   d.setDate(d.getDate()+delta);
@@ -2258,7 +2262,7 @@ function calcularOnb(){
   // 2) Pacientes ONB de la ventana (agendas activas de Luciana)
   const pacientes = RAW.agendas
     .filter(r=>esOnbRow(r) && r.ESTADO==='Activa' && r.FECHA>=hoy && r.FECHA<=hasta)
-    .sort((a,b)=>(a.FECHA+' '+a.HORA).localeCompare(b.FECHA+' '+b.HORA))
+    .sort((a,b)=>(a.FECHA+' '+horaOrd(a.HORA)).localeCompare(b.FECHA+' '+horaOrd(b.HORA)))
     .map(r=>{
       const email = emailDe(r);
       const marca = ONB_MARCAS[r.INVITEE_URI]||{};
@@ -2269,7 +2273,7 @@ function calcularOnb(){
       // 1ª sesión médica ya agendada (desde el día del ONB)
       const sesMed = email ? RAW.agendas
         .filter(x=>emailDe(x)===email && /m[eé]dic/i.test(x.ROL||'') && x.ESTADO==='Activa' && x.FECHA>=r.FECHA)
-        .sort((a,b)=>(a.FECHA+a.HORA).localeCompare(b.FECHA+b.HORA))[0] : null;
+        .sort((a,b)=>(a.FECHA+horaOrd(a.HORA)).localeCompare(b.FECHA+horaOrd(b.HORA)))[0] : null;
       return { r, uri:r.INVITEE_URI, nombre:r.PACIENTE||[r.NOMBRE,r.APELLIDO].filter(Boolean).join(' ')||'—',
         email:r.EMAIL||'', fecha:r.FECHA, hora:r.HORA, equipo, equipoAuto: !marca.EQUIPO && !!eqAuto,
         estudios: marca.ESTUDIOS||'', medico: equipo ? (medicoDeEquipo[equipo]||'') : '',
