@@ -324,6 +324,7 @@ function sincronizar_(completo) {
   // Asistió/Reportado mientras se consultaba Calendly.
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
+  let totalRegistro = 0;
   try {
   existentes = hoja.getLastRow() > 1
     ? hoja.getRange(2, 1, hoja.getLastRow() - 1, HEADERS.length).getValues()
@@ -353,11 +354,12 @@ function sincronizar_(completo) {
   if (filas.length) hoja.getRange(2, 1, filas.length, HEADERS.length).setValues(filas);
   props.setProperty('ULTIMO_SYNC', ahora);
   invalidarCacheGet_();
+  totalRegistro = filas.length;
   } finally {
     lock.releaseLock();
   }
   console.log('Sync OK — ' + consultados + ' eventos consultados, ' + salteados + ' sin cambios (salteados), ' +
-    Object.keys(nuevas).length + ' agendas actualizadas, ' + filas.length + ' totales en registro.');
+    Object.keys(nuevas).length + ' agendas actualizadas, ' + totalRegistro + ' totales en registro.');
 }
 
 function obtenerHoja_() {
