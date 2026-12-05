@@ -163,6 +163,41 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
 .pn{text-align:center}
 .pn-val{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
 .pn-lbl{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace}
+/* Agenda médica semanal (Pacientes ONB) */
+.mw-nav{display:flex;align-items:center;gap:4px;margin-left:auto;margin-right:8px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2)}
+.mw-nav button{background:var(--s2);border:1px solid var(--border);color:var(--text);border-radius:6px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.mw-nav button:disabled{opacity:.3;cursor:default}
+.sec-hdr .mw-nav i{font-size:13px}
+.mw-nav + .sec-badge{margin-left:0}
+.mw-nav span{min-width:92px;text-align:center}
+.mw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:10px}
+.mw-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;display:flex;flex-direction:column;gap:11px}
+.mw-head{display:flex;align-items:center;gap:10px}
+.mw-who{flex:1;min-width:0}
+.mw-who .prof-role{display:flex;align-items:center;gap:6px;margin-top:2px}
+.mw-who .badge{font-size:9px;padding:1px 7px}
+.mw-total{text-align:right}
+.mw-big{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;line-height:1}
+.mw-big span{color:var(--muted);font-size:15px}
+.mw-cap{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-top:3px}
+.mw-cap b{color:var(--green);font-weight:500}
+.mw-bar,.mw-db{height:4px;background:var(--s3);border-radius:2px;overflow:hidden}
+.mw-bar i,.mw-db i{display:block;height:100%;border-radius:2px}
+.mw-bar i.g,.mw-db i.g{background:var(--green)}
+.mw-bar i.a,.mw-db i.a{background:var(--amber)}
+.mw-bar i.r,.mw-db i.r{background:var(--red)}
+.mw-days{display:grid;gap:5px}
+.mw-day{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:6px 6px 7px;display:flex;flex-direction:column;gap:4px;text-align:center}
+.mw-day.hoy{border-color:var(--gborder)}
+.mw-day.lleno{border-color:var(--rborder)}
+.mw-day.off{background:transparent;opacity:.45}
+.mw-dl{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted)}
+.mw-dv{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2)}
+.mw-dv b{color:var(--text);font-weight:600}
+.mw-foot{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);display:flex;gap:4px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:9px}
+.mw-foot b{color:var(--muted2);font-weight:500}
+.mw-foot b.r,.mw-cap b.r{color:var(--red)}
+.mw-foot span{margin-left:auto}
 
 .ct-table{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
 .ct-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);transition:background .1s}
@@ -2222,6 +2257,7 @@ const ONB_CFG = {
   medicos: { 'Equipo 2': 'Doc Alí', 'Equipo 3': 'Dra. Liliana Bargi' }, // respaldo si la disponibilidad no trae el rol
 };
 let ONB_MARCAS = {};       // INVITEE_URI → {EQUIPO, ESTUDIOS}
+let ONB_SEM = 0;           // semana que muestra "Agenda médica": 0 = la próxima semana hábil, 1 = la siguiente…
 let ONB_PROXY_OK = false;  // false = el proxy todavía no tiene la versión con la hoja PACIENTES ONB
 
 function escH(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -2323,6 +2359,32 @@ function calcularOnb(){
   return { hoy, hasta, pacientes, medicos, libresOrig };
 }
 
+// Horarios de cada médico en una semana lun–dom: ocupados (AGENDADAS) y totales (AGENDADAS + LIBRES).
+// Semana 0 = la que contiene hoy; si hoy es sábado o domingo, la que empieza el lunes siguiente.
+function agendaSemanalMedicos(offset){
+  const hoy = isoDia(new Date());
+  const dow = isoAFecha(hoy).getDay();
+  let lunes = sumarDiasIso(hoy, -((dow+6)%7));
+  if(dow===0 || dow===6) lunes = sumarDiasIso(lunes, 7);
+  lunes = sumarDiasIso(lunes, 7*offset);
+  const dias = Array.from({length:7}, (_,i)=>sumarDiasIso(lunes, i));
+  const porMed = {}; let ultima = '';
+  RAW.disp.filter(r=>r._calendly && /m[eé]dic/i.test(r.ROL||'')).forEach(r=>{
+    const nom = (r.PROFESIONAL||'').trim(); if(!nom || !r.FECHA) return;
+    if(r.FECHA > ultima) ultima = r.FECHA;
+    if(!dias.includes(r.FECHA)) return;
+    const ag = parseInt(r.AGENDADAS)||0, lib = parseInt(r.LIBRES)||0;
+    const libS = r.LIBRES_SESION!==undefined ? (parseInt(r.LIBRES_SESION)||0) : lib;
+    (porMed[nom] ||= {})[r.FECHA] = { ag, lib, libS, tot: ag+lib };
+  });
+  // Sábado y domingo solo se muestran si algún médico tiene horarios ese día
+  const visibles = dias.filter((d,i)=>i<5 || Object.values(porMed).some(m=>m[d]&&m[d].tot));
+  const maxOffset = ultima ? Math.max(0, Math.floor((isoAFecha(ultima)-isoAFecha(sumarDiasIso(lunes, -7*offset)))/(7*86400000))) : 0;
+  return { hoy, lunes, domingo: dias[6], dias: visibles, porMed, maxOffset, parcial: dias[0] < hoy };
+}
+
+function onbSemana(delta){ ONB_SEM = Math.max(0, ONB_SEM + delta); renderOnb(); }
+
 function renderOnb(){
   const cont = g('onb-contenido'); if(!cont) return;
   if(!RAW.agendas.length){
@@ -2365,20 +2427,42 @@ function renderOnb(){
   </div>`;
 
   // ── Capacidad por médico ──
+  let sem = agendaSemanalMedicos(ONB_SEM);
+  if(ONB_SEM > sem.maxOffset){ ONB_SEM = sem.maxOffset; sem = agendaSemanalMedicos(ONB_SEM); }
+  const nivel = pct => pct>=90 ? 'r' : pct>=65 ? 'a' : 'g';
   const medHtml = `<div class="section">
-    <div class="sec-hdr"><i class="ti ti-stethoscope" style="color:var(--blue)"></i><span class="sec-title">¿Alcanza la agenda médica?</span><span class="sec-badge sb-gr">1ª sesión dentro de ${ONB_CFG.habilesMedico} días hábiles del ONB</span></div>
-    <div class="prof-grid">${medicos.map(m=>{
-      const est = !m.tieneDatos ? ['bx-r','Sin datos'] : m.sinLugar ? ['bx-r',`Faltan ${m.sinLugar} ${m.sinLugar===1?'turno':'turnos'}`] : m.asignados ? ['bx-g','Alcanza'] : ['bx-gr','Sin pacientes asignados'];
-      return `<div class="prof-card">
-        <div class="prof-top"><div class="av ${m.sinLugar||!m.tieneDatos?'av-r':'av-g'}">${initials(m.nombre)}</div>
-          <div style="flex:1;min-width:0"><div class="prof-name">${escH(m.nombre)}</div><div class="prof-role">Médico · ${m.equipo}</div></div>
-          <span class="badge ${est[0]}">${est[1]}</span></div>
-        <div class="prof-nums">
-          <div class="pn"><div class="pn-val" style="color:var(--green)">${m.tieneDatos?m.libres:'—'}</div><div class="pn-lbl">libres ventana</div></div>
-          <div class="pn"><div class="pn-val" style="color:var(--blue)">${m.asignados}</div><div class="pn-lbl">ONB asignados</div></div>
-          <div class="pn"><div class="pn-val" style="color:var(--green)">${m.agendados}</div><div class="pn-lbl">ya agendó</div></div>
-          <div class="pn"><div class="pn-val" style="color:${m.sinLugar?'var(--red)':'var(--muted2)'}">${m.sinLugar}</div><div class="pn-lbl">sin lugar 48 h</div></div>
-        </div></div>`;
+    <div class="sec-hdr"><i class="ti ti-stethoscope" style="color:var(--blue)"></i><span class="sec-title">Agenda médica de la semana</span>
+      <div class="mw-nav">
+        <button onclick="onbSemana(-1)" ${ONB_SEM<=0?'disabled':''} title="Semana anterior"><i class="ti ti-chevron-left"></i></button>
+        <span>${lblDia(sem.lunes,false)} – ${lblDia(sem.domingo,false)}</span>
+        <button onclick="onbSemana(1)" ${ONB_SEM>=sem.maxOffset?'disabled':''} title="Semana siguiente"><i class="ti ti-chevron-right"></i></button>
+      </div>
+      <span class="sec-badge sb-gr">1ª sesión ≤ ${ONB_CFG.habilesMedico} días hábiles del ONB</span></div>
+    <div class="mw-grid">${medicos.map(m=>{
+      const est = !m.tieneDatos ? ['bx-r','Sin datos'] : m.sinLugar ? ['bx-r',`Faltan ${m.sinLugar} ${m.sinLugar===1?'turno':'turnos'}`] : m.asignados ? ['bx-g','Alcanza para los ONB'] : ['bx-gr','Sin ONB asignados'];
+      const ag = sem.porMed[m.nombre]||{};
+      const tot = sem.dias.reduce((s,d)=>s+(ag[d]?.tot||0),0);
+      const ocu = sem.dias.reduce((s,d)=>s+(ag[d]?.ag||0),0);
+      const pct = tot ? Math.round(ocu/tot*100) : 0;
+      const celdas = sem.dias.map(d=>{
+        const x = ag[d], pasado = d < sem.hoy;
+        const lbl = `<div class="mw-dl">${lblDia(d).replace(/\/\d+$/,'')}</div>`;
+        if(pasado) return `<div class="mw-day off">${lbl}<div class="mw-dv">·</div><div class="mw-db"></div></div>`;
+        if(!x || !x.tot) return `<div class="mw-day off" title="Sin horarios ese día">${lbl}<div class="mw-dv">—</div><div class="mw-db"></div></div>`;
+        const p = Math.round(x.ag/x.tot*100);
+        return `<div class="mw-day${d===sem.hoy?' hoy':''}${x.lib?'':' lleno'}" title="${lblDia(d)}: ${x.ag} ocupados · ${x.lib} libres (${x.libS} para 1ª sesión)">
+          ${lbl}<div class="mw-dv"><b>${x.ag}</b>/${x.tot}</div><div class="mw-db"><i class="${nivel(p)}" style="width:${p}%"></i></div></div>`;
+      }).join('');
+      return `<div class="mw-card">
+        <div class="mw-head">
+          <div class="av ${m.sinLugar||!m.tieneDatos?'av-r':'av-g'}">${initials(m.nombre)}</div>
+          <div class="mw-who"><div class="prof-name">${escH(m.nombre)}</div><div class="prof-role">${m.equipo} · <span class="badge ${est[0]}">${est[1]}</span></div></div>
+          <div class="mw-total">${m.tieneDatos ? `<div class="mw-big"><b>${ocu}</b><span>/${tot}</span></div><div class="mw-cap">ocupados · <b class="${tot-ocu?'':'r'}">${tot-ocu} libres</b></div>` : '<div class="mw-big"><span>—</span></div>'}</div>
+        </div>
+        <div class="mw-bar"><i class="${nivel(pct)}" style="width:${pct}%"></i></div>
+        <div class="mw-days" style="grid-template-columns:repeat(${sem.dias.length},1fr)">${celdas}</div>
+        <div class="mw-foot">ONB: <b>${m.asignados}</b> asignados · <b>${m.agendados}</b> ya agendaron${m.sinLugar?` · <b class="r">${m.sinLugar} sin lugar en 48 h</b>`:''}${sem.parcial?'<span>desde hoy</span>':''}</div>
+      </div>`;
     }).join('')}</div>
     ${cnt('sin_equipo') ? `<div class="disp-alert-banner" style="margin-top:10px"><i class="ti ti-alert-triangle"></i>${cnt('sin_equipo')} ${cnt('sin_equipo')===1?'paciente':'pacientes'} sin equipo asignado: no entran en este cálculo hasta asignarlos.</div>` : ''}
   </div>`;
